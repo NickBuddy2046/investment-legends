@@ -3,7 +3,7 @@ name: legends-execution
 description: "MT5 工單專員。用戶指定交易參數後，查詢行情、建立 Demo 或另行啟用的 LIVE 市價開倉草案、交回本人確認連結及查回執。"
 compatibility: "Python 3.9+ or HTTPS client with protected secrets. Windows MT5 Link Desk required for confirmation links."
 metadata:
-  version: "7.1-rc1"
+  version: "7.1-rc2"
   language: "zh-Hant"
 ---
 # MT5 工單專員
@@ -12,7 +12,7 @@ metadata:
 
 ## 對話確認連結（7.1）
 
-1. 先確認用戶已在 Windows 的連結視窗啟動配對。宿主需安全注入 LEGENDS_LINK_URL 和 LEGENDS_DRAFT_TOKEN。缺少設定時先指引用戶設定，不要要求貼出 token。只有報價需求才用 quote，完整 K 線用 market。用戶有明確工單要求才可執行 draft。
+1. 先確認用戶已在 Windows 的連結視窗啟動配對。預設為本機自動配對，讓同一 Windows 使用者直接執行本技能 scripts/link_client.py。毋須設定網址或 token。不要讀取配對檔、窺看本機確認碼、控制瀏覽器或直接操作 MetaTrader5。連線失敗時先檢查本機工作台是否啟動及工具是否能在此 Windows 使用者下執行，不可擅自改用雲端。只有用戶明確要求使用已配對的雲端方案，才可在動作前加 --cloud 並由宿主安全注入 LEGENDS_LINK_URL、LEGENDS_DRAFT_TOKEN。只有報價需求才用 quote，完整 K 線用 market。用戶有明確工單要求才可執行 draft。
 2. 在此技能目錄用 python scripts/link_client.py quote 查閱 mode、symbol、session、bid、ask 及時間，與用戶指定的模式、商品完全一致才繼續。真倉必須有用戶明確要求 LIVE。用戶須指明 BUY/SELL、手數、SL 和 TP 價格，並同意以最新市價為參考。BUY 參考 Ask，SELL 參考 Bid。缺資料先問。
 3. 只建立一次草案。範本中的每個欄位都須核對。禁止自動改價、改模式、重送或將分析結論當作指令。
 
@@ -21,8 +21,8 @@ python scripts/link_client.py draft --session SESSION --mode MODE --symbol SYMBO
 python scripts/link_client.py receipt PROPOSAL_ID
 ```
 
-4. 原樣交回完整 confirm_url 可點擊連結、模式、交易參數、期限和 proposal_id，清楚標示「待本人確認，尚未送出」。提醒核對網域。不要開啟、預覽、代填或批准。用戶在對話輸入「確認」也不等於網頁確認。
-5. 用戶要求時只用 receipt 查結果。DONE 仍要在終端核對成交與 SL/TP。UNKNOWN、PARTIAL、PLACED、連線中斷或逾時均不能自動重送。請用戶查 MT5 歷史。若沒有執行 Python 的能力，按 [HTTPS 合約](references/link.md) 使用受保護的 HTTP 工具。若連 HTTP 及 secrets 都沒有，說明此宿主不能直接產生確認連結。
+4. 原樣交回完整 confirm_url 可點擊連結、模式、交易參數、期限和 proposal_id，清楚標示「待本人確認，尚未送出」。本機只接受 http://127.0.0.1:18766/review/ 開頭的確認頁。若連結不能點擊，請用戶在 Windows 工作台按「在本機瀏覽器開啟待確認工單」。不要開啟、預覽、代填或批准。用戶在對話輸入「確認」也不等於網頁確認。
+5. 用戶要求時只用 receipt 查結果。DONE 仍要在終端核對成交與 SL/TP。UNKNOWN、PARTIAL、PLACED、連線中斷或逾時均不能自動重送。請用戶查 MT5 歷史。只有用戶選擇雲端且沒有執行 Python 的能力時，按 [HTTPS 合約](references/link.md) 使用受保護的 HTTP 工具。若連 HTTP 及 secrets 都沒有，說明此宿主不能直接產生確認連結。
 
 ## 舊版 Demo 本機 JSON / Relay 流程（只適用舊版）
 1. 明確確認使用者的 Demo 操作意圖及其選定的確切 symbol（包含券商後綴）、BUY/SELL、lots、SL 價格、TP 價格、參考成交方向報價（BUY=Ask，SELL=Bid）、來源及時間。不可從研究師傾向推導或補造缺少的訂單欄位。解釋所有價格與單位；提醒止損不保證最大虧損。若使用者要個人投資建議，說明非財務顧問，可解釋一般風險及情境；由其決定參數。

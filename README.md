@@ -1,16 +1,18 @@
-# Investment Legends 四大天王 · v7.1 RC1
+# Investment Legends 四大天王 · v7.1 RC2
 
-[下載 Windows / AI 完整安裝包](https://github.com/NickBuddy2046/investment-legends/releases/download/v7.1-rc1/Investment-Legends-v7.1-RC1-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
+[下載 Windows / AI 完整安裝包](https://github.com/NickBuddy2046/investment-legends/releases/download/v7.1-rc2/Investment-Legends-v7.1-RC2-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
 巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確提供交易參數時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
 
-## 從 AI 對話連到 MT5
+## 同一部 Windows 電腦即可連接
+
+**本機 AI 工具、MT5 和確認瀏覽器使用同一個 Windows 帳戶。** 不需要申請網址、配置 HTTPS、安裝 Cloudflare 或手動輸入 Token。AI 模型可以使用雲端推理，但執行下單專員 Python 程式的工具必須在此電腦上運作。純網頁聊天、獨立的 WSL 或雲端容器不能直接使用此本機配對。
 
 1. 在 Windows 下載並解壓完整套裝，執行 `Install-Windows.cmd`，選擇安裝 Skills 並啟動 MT5 工作台。已裝用戶可直接開 `Connect-MT5-Windows.cmd`。
-2. 在已登入的專用 MT5 終端選取帳戶和商品，核對本機風控。選「對話確認連結」，先使用 Demo。AI 端需另外在實際宿主安裝技能並設定安全連線。
-3. AI 回覆專屬連結。用戶核對網域，輸入工作台的本人確認密碼，檢視交易資料，親自按確認。Windows 在重新檢查後送出一次市價請求。用戶可要求 AI 查詢精簡回執，最終以 MT5 成交與持倉為準。
+2. 在已登入的專用 MT5 終端選取帳戶和商品，核對本機風控。選「對話確認連結」，保留預設「本機自動配對」，先使用 Demo。重開 AI 對話，請下單專員只查報價。
+3. AI 回覆專屬連結。用戶在這部電腦開啟連結，或在工作台開啟待確認工單，核對本機網址，輸入工作台的 8 位本人確認碼，檢視交易資料，親自按確認。Windows 在重新檢查後送出一次市價請求。用戶可要求 AI 查詢精簡回執，最終以 MT5 成交與持倉為準。
 
-**測試候選版，請先使用 Demo。** 本版包含真實送單能力。LIVE 預設關閉，每次須在 Windows 另行啟用，並使用自行管理的固定 HTTPS。舊版 Relay 與本機 JSON 仍只限 Demo。只支援帳戶空倉且無掛單時，帶 SL 及 TP 的單筆市價開倉。實際券商、公開 HTTPS 和各 AI 宿主尚待[實機驗收](qa/LINK-TESTS.md)。
+**測試候選版，請先使用 Demo。** 本版包含真實送單能力。LIVE 預設關閉，每次須在 Windows 另行啟用。本機 Demo 及 LIVE 均免設 HTTPS。只有另外選用雲端 AI 遠端真倉模式才需要自管固定 HTTPS。舊版 Relay 與本機 JSON 仍只限 Demo。只支援帳戶空倉且無掛單時，帶 SL 及 TP 的單筆市價開倉。實際券商、公開 HTTPS 和各 AI 宿主尚待[實機驗收](qa/LINK-TESTS.md)。
 
 ## 六個 Skills
 

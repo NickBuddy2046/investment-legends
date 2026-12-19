@@ -1,16 +1,24 @@
 """AI-side tools: quotes, market data, draft and status. No approval capability."""
-import argparse, json, math, os, re, sys, uuid
+import argparse, json, os, re, sys, uuid
+import local_pair
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 from urllib.error import HTTPError
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args): return None
 
-def call(path,payload=None):
-    base=os.environ.get('LEGENDS_LINK_URL','').rstrip('/')
-    token=os.environ.get('LEGENDS_DRAFT_TOKEN','')
-    if not (base=='http://127.0.0.1:8766' or re.fullmatch(r'https://(?:[a-z0-9-]+\.)+[a-z]{2,63}',base)):
-        raise ValueError('Configure the verified gateway URL')
+def call(path,payload=None,*,cloud=False):
+    if cloud:
+        base=os.environ.get('LEGENDS_LINK_URL','').rstrip('/')
+        token=os.environ.get('LEGENDS_DRAFT_TOKEN','')
+        if not re.fullmatch(r'https://(?:[a-z0-9-]+\.)+[a-z]{2,63}',base):
+            raise ValueError('Configure the verified gateway URL')
+    else:
+        base=local_pair.LOCAL
+        instance,token=local_pair.load()
+        with build_opener(ProxyHandler({}),NoRedirect()).open(base+'/health',timeout=4) as r:
+            if json.loads(r.read(1024)).get('instance')!=instance:
+                raise ValueError('Inactive Windows session')
     if not re.fullmatch(r'[\w-]{43}',token,re.ASCII): raise ValueError('Configure draft token in secrets')
     if not re.fullmatch(r'/api/(?:quote|market|draft|receipt/[0-9a-f-]{36})',path): raise ValueError('Unsupported action')
     data=None if payload is None else json.dumps(payload,allow_nan=False).encode()
@@ -24,6 +32,7 @@ def call(path,payload=None):
 
 def main():
     parser=argparse.ArgumentParser()
+    parser.add_argument('--cloud',action='store_true',help='Explicit HTTPS mode only. Default: Windows local pairing.')
     sub=parser.add_subparsers(dest='cmd',required=True)
     for k in ['quote','market']: sub.add_parser(k)
     sub.add_parser('receipt').add_argument('id',type=uuid.UUID)
@@ -33,16 +42,16 @@ def main():
     d.add_argument('--symbol',required=True); d.add_argument('--side',required=True,choices=['BUY','SELL'])
     for key in ('volume','sl','tp','reference_price'):
         d.add_argument('--'+key.replace('_','-'),type=float,required=True)
-    a=vars(parser.parse_args()); cmd=a.pop('cmd')
+    a=vars(parser.parse_args()); cmd=a.pop('cmd'); cloud=a.pop('cloud')
     try:
         if cmd=='draft':
             a['proposal_id']=str(uuid.uuid4())
-            result=call('/api/draft',a)
-        elif cmd=='receipt': result=call('/api/receipt/'+str(a['id']))
-        else: result=call('/api/'+cmd)
+            result=call('/api/draft',a,cloud=cloud)
+        elif cmd=='receipt': result=call('/api/receipt/'+str(a['id']),cloud=cloud)
+        else: result=call('/api/'+cmd,cloud=cloud)
         print(json.dumps(result,ensure_ascii=False,allow_nan=False)); return 0
     except Exception as e:
-        error='Unavailable or invalid response. Check the desk. Do not resubmit.'
+        error='Check Windows local pairing, same Windows user and running Desk. Do not resubmit.' if not cloud else 'Unavailable or invalid response. Check the desk. Do not resubmit.'
         if isinstance(e,HTTPError):
             try: error=str(json.loads(e.read(512))['error'])[:140]
             except Exception: pass

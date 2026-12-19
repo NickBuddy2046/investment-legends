@@ -8,11 +8,12 @@ from trade_core import (Account, Binding, TradeError, require, validate_ticket, 
                         no_duplicates, SCHEMA, UNRESOLVED)
 from snapshot import export_market
 
-LOCAL='http://127.0.0.1:8766'
+LOCAL='http://127.0.0.1:18766'
+TUNNEL='http://127.0.0.1:8766'
 HOST=re.compile(r'https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}')
 def check_origin(origin,mode):
     require(mode in ('DEMO','LIVE'),'Choose a mode')
-    if mode=='DEMO' and origin==LOCAL: return
+    if origin==LOCAL or (mode=='DEMO' and origin==TUNNEL): return
     require(HOST.fullmatch(origin) and len(origin)<260,'Use a dedicated HTTPS hostname without a path')
     if mode=='LIVE':
         require(not origin.endswith(('.trycloudflare.com','.localhost','.local')),'Live requires a fixed private gateway hostname')
@@ -46,7 +47,8 @@ class Session:
         self.origin=origin; self.mode=binding.mode; self.symbol=limits.symbol
         self.lock=threading.Lock(); self.closed=threading.Event()
         self.id=secrets.token_urlsafe(24); self.token=secrets.token_urlsafe(32)
-        self.password=secrets.token_urlsafe(16)
+        self.local=origin==LOCAL
+        self.password=f'{secrets.randbelow(100000000):08d}' if self.local else secrets.token_urlsafe(16)
         self.deadline=time.monotonic()+8*3600
         self.items={}; self.bad=0; self.enabled=False
         self.check_account()
@@ -133,6 +135,10 @@ class Session:
     def route(self,e):
         path=e['PATH_INFO']; method=e['REQUEST_METHOD']
         require(e.get('HTTP_HOST')==self.origin.split('//')[1] and not e.get('QUERY_STRING'),'Invalid host or query')
+        if self.local:
+            require(e.get('REMOTE_ADDR')=='127.0.0.1' and self.origin==LOCAL and
+                not any(k.startswith(('HTTP_FORWARDED','HTTP_X_FORWARDED','HTTP_CF_CONNECTING_IP','HTTP_VIA','HTTP_X_REAL_IP')) for k in e),
+                'Only direct local access is supported')
         if path=='/health' and method=='GET': return dict(instance=self.id)
         self.guard()
         if path.startswith('/api/'):
@@ -201,7 +207,8 @@ b{{text-align:right;overflow-wrap:anywhere}}p{{color:#46565e}}button,input{{disp
 button{{border:none;background:{accent};color:white;font-weight:700;cursor:pointer}}button.secondary{{background:#e7eced;color:#26373d}}</style>
 <main><small>INVESTMENT LEGENDS　/　{badge}</small><h1>{title}</h1>{body}</main></html>'''
 def login_page(s):
-    return page(s.mode,'核對工單',f'''<p>請先核對網址與 Windows 工作台顯示的網域一致。只在此頁輸入本次配對的確認密碼。不要把密碼交給 AI，亦不要輸入券商密碼。</p>
+    hint='請確認網址開頭是 http://127.0.0.1:18766/review/，再輸入工作台顯示的 8 位本人確認碼。' if s.local else '請先核對網址與 Windows 工作台顯示的網域一致。'
+    return page(s.mode,'核對工單',f'''<p>{hint}只在此頁輸入本次配對的確認密碼。不要把密碼交給 AI，亦不要輸入券商密碼。</p>
 <form method="post" autocomplete="off"><input required type="password" name="password" aria-label="確認密碼" placeholder="本次配對的確認密碼" maxlength="64"><button>查看預覽（不送單）</button></form>''')
 def review_page(s,x):
     p=x.view; t=p.ticket; a=p.account; cur=a.currency

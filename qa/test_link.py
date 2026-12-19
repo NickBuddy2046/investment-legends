@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlencode
 from test_trade import FakeMT5
-from link_gateway import Session, bind, LOCAL, check_origin
+from link_gateway import Session, bind, LOCAL, TUNNEL, check_origin
 from trade_core import Journal, TradeError, Limits, utc_now, validate_ticket
 
 class Links(unittest.TestCase):
@@ -24,7 +24,7 @@ class Links(unittest.TestCase):
     def call(self,path,data=None,auth=None,origin=None,host=None):
         web=path.startswith('/review/')
         raw=b'' if data is None else (urlencode(data).encode() if web else json.dumps(data).encode())
-        e=dict(PATH_INFO=path,HTTP_HOST=host or self.origin.split('//')[1],REQUEST_METHOD='GET' if data is None else 'POST',
+        e=dict(REMOTE_ADDR='127.0.0.1',PATH_INFO=path,HTTP_HOST=host or self.origin.split('//')[1],REQUEST_METHOD='GET' if data is None else 'POST',
                CONTENT_TYPE='application/x-www-form-urlencoded' if web else 'application/json',CONTENT_LENGTH=str(len(raw)),
                HTTP_ORIGIN=origin or self.origin)
         e['wsgi.input']=io.BytesIO(raw)
@@ -48,6 +48,21 @@ class Links(unittest.TestCase):
         status,r=self.call('/api/quote'); self.assertEqual(status,200)
         self.assertEqual(r['mode'],'DEMO'); self.assertNotIn('123456',str(r))
         self.assertEqual(self.call('/api/market')[0],200)
+    def test_local_live_end_to_end_mock(self):
+        self.setup_session('LIVE')
+        self.origin=LOCAL
+        self.s=Session(self.api,self.s.b,Limits(),self.j,LOCAL,'LIVE 123456')
+        self.s.enabled=True; self.d['session']=self.s.id
+        self.prepare()
+        self.assertFalse(self.api.sent)
+        self.assertEqual(self.call(self.path,self.confirm)[0],200)
+        self.assertEqual(self.receipt()['state'],'DONE')
+        self.assertEqual(self.call(self.path,self.confirm)[0],400)
+        self.assertEqual(len(self.api.sent),1)
+    def test_no_forwarded_or_non_loopback_clients(self):
+        for k,v in [('REMOTE_ADDR','192.168.1.2'),('HTTP_FORWARDED','host=example.com'),('HTTP_X_FORWARDED_FOR','8.8.8.8'),('HTTP_CF_CONNECTING_IP','1.1.1.1')]:
+            e={'REMOTE_ADDR':'127.0.0.1','HTTP_HOST':LOCAL.split('//')[1],'PATH_INFO':'/health','REQUEST_METHOD':'GET',k:v}
+            with self.assertRaises(TradeError): self.s.route(e)
     def test_link_crawlers(self):
         r=self.draft(); self.assertNotIn(self.s.password,str(r))
         for _ in range(4):
@@ -71,7 +86,8 @@ class Links(unittest.TestCase):
         self.setup_session('LIVE')
         with self.assertRaises(TradeError): Session(self.api,self.s.b,Limits(),self.j,self.origin,'DEMO 123456')
         with self.assertRaises(TradeError): bind(self.api,'DEMO')
-        for origin in [LOCAL,'https://temp.trycloudflare.com','http://desk.example.org','https://x.com/a','https://a:b@x.com']:
+        check_origin(LOCAL,'LIVE')
+        for origin in [TUNNEL,'http://localhost:18766','http://192.168.1.2:18766','https://temp.trycloudflare.com','http://desk.example.org','https://x.com/a','https://a:b@x.com']:
             with self.assertRaises(TradeError): check_origin(origin,'LIVE')
         self.assertEqual(self.call('/api/draft',dict(self.d,mode='DEMO'))[0],400)
         self.assertFalse(self.api.sent)

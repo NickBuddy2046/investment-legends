@@ -13,7 +13,7 @@ import sys
 import tempfile
 import zipfile
 ROOT=Path(__file__).resolve().parents[1]
-TAG='v7.1-rc1'; ASSET='Investment-Legends-v7.1-RC1-One-Click-Installer.zip'
+TAG='v7.1-rc2'; ASSET='Investment-Legends-v7.1-RC2-One-Click-Installer.zip'
 PREVIOUS_MANIFEST_SHA='3cdde34389150e158340fc0f549604d4d4b40220b8ad3baa585e20308712311d'
 
 
@@ -86,7 +86,7 @@ def authenticate(guided):
 
 def commit(clone,login):
     command(['git','-c','core.autocrlf=false','add','--all'],clone)
-    command(['git','-c',f'user.name={login}','-c',f'user.email={login}@users.noreply.github.com','commit','-m','Investment Legends v7.1 RC1'],clone)
+    command(['git','-c',f'user.name={login}','-c',f'user.email={login}@users.noreply.github.com','commit','-m','Investment Legends v7.1 RC2'],clone)
     return command(['git','rev-parse','HEAD'],clone,True).strip()
 
 
@@ -98,7 +98,7 @@ def main():
             temp=Path(d); staging=temp/'source'; staging.mkdir(); asset=temp/ASSET; digest=build(ROOT,staging,asset)
             if a.check_only: print('Source and deterministic release ZIP verified. No GitHub changes.'); return 0
             if a.guided and not (a.update or a.resume or a.public):
-                print('1. Create new PRIVATE repository (default)\n2. Create new PUBLIC repository (anyone can copy)\n3. Upgrade exact v6/v7 RC1 repository\n4. Resume exact v7.1 RC1 release\n5. Cancel')
+                print('1. Create new PRIVATE repository (default)\n2. Create new PUBLIC repository (anyone can copy)\n3. Upgrade exact v6/v7 RC1 repository\n4. Resume exact v7.1 RC2 release\n5. Cancel')
                 choice=input('Choose [1-5]: ').strip() or '1'
                 if choice not in ('1','2','3','4'): print('Cancelled.'); return 0
                 a.public=choice=='2'; a.update=choice=='3'; a.resume=choice=='4'
@@ -115,7 +115,7 @@ def main():
                 if meta.get('nameWithOwner','').lower()!=repo.lower() or (meta.get('defaultBranchRef') or {}).get('name')!='main': raise ValueError('Repository identity or main branch mismatch')
                 clone=temp/'existing'; command(['gh','repo','clone',repo,str(clone),'--','--branch','main','--single-branch','--no-tags','-c','core.autocrlf=false'])
                 prev=sha256(clone/'SHA256SUMS.txt') if a.update and (clone/'SHA256SUMS.txt').is_file() else sha256(ROOT/'SHA256SUMS.txt')
-                if a.update and prev not in (PREVIOUS_MANIFEST_SHA,RC1_MANIFEST_SHA,'5769451a5147ecc0e5612e940741efef2cebf3d17a04df13589c7176bff4fc6a'): raise ValueError('Not the exact approved v6 or v7 RC1 package')
+                if a.update and prev not in (PREVIOUS_MANIFEST_SHA,RC1_MANIFEST_SHA,'5769451a5147ecc0e5612e940741efef2cebf3d17a04df13589c7176bff4fc6a','cfcc3414acb9e102f7ee82fb5890bff06e346245569535892ea6c8cc718a6094'): raise ValueError('Not the exact approved v6 or v7 RC1 package')
                 prior_paths=verify_existing_checkout(clone,prev)
                 tag_check=subprocess.run(['git','ls-remote','--tags','origin','refs/tags/'+TAG],cwd=clone,stdout=subprocess.PIPE,text=True,check=True)
                 if tag_check.stdout.strip(): raise ValueError('Release tag already exists; inspect it manually. Never overwrite a tag.')
@@ -140,7 +140,7 @@ def main():
                 command(['gh','repo','create',repo,'--public' if a.public else '--private','--source',str(staging),'--remote','origin','--push'])
             if not re.fullmatch(r'[0-9a-f]{40,64}',target): raise ValueError('Commit identity not verified')
             sha=temp/(ASSET+'.sha256'); sha.write_text(digest+'  '+ASSET+'\n',encoding='ascii')
-            command(['gh','release','create',TAG,str(asset),str(sha),'--repo',repo,'--target',target,'--title','Investment Legends v7.1 RC1','--notes','Six independent AI skills, opt-in MT5 approval links, Demo default and explicit local Live activation. See START-HERE.md and qa/SELF-REVIEW.md. Candidate: real Windows broker and remote-host validation still required.','--prerelease'])
+            command(['gh','release','create',TAG,str(asset),str(sha),'--repo',repo,'--target',target,'--title','Investment Legends v7.1 RC2','--notes','Six independent AI skills, opt-in MT5 approval links, Demo default and explicit local Live activation. See START-HERE.md and qa/SELF-REVIEW.md. Candidate: real Windows broker and remote-host validation still required.','--prerelease'])
             print('\nREPOSITORY:',f'https://github.com/{repo}','\nRELEASE CREATED:',f'https://github.com/{repo}/releases/tag/{TAG}')
             print(f'AI CLI (check host support and permissions first): npx skills add {repo}@{TAG} --skill \'legends-*\'')
             print('Private repos require recipient GitHub access. Share after real-world acceptance.')

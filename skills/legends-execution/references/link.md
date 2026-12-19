@@ -1,6 +1,8 @@
 # 7.1 HTTPS 工具合約
 
-只使用用戶在宿主 secret 管理工具預設的 LEGENDS_LINK_URL。只允許 HTTPS 專用網址或同一 Windows 上的 http://127.0.0.1:8766（Demo）。禁止重定向。將 LEGENDS_DRAFT_TOKEN 安全注入 Authorization Bearer 標頭。不得把憑證放入網址、可見提示、工具日誌或原始碼。
+本機為預設。只執行本技能的 scripts/link_client.py，工具會在同一 Windows 使用者下自動配對 127.0.0.1:18766。Demo 與另行啟用的 LIVE 的確認均由本人處理。勿自行讀取、列印或傳送配對資料。不能執行 Windows Python 的宿主無法使用此模式。
+
+以下僅適用於用戶另行選擇的雲端方案。使用 scripts/link_client.py --cloud quote 等命令或對應 HTTP 工具。只使用用戶在宿主 secret 管理工具預設的 LEGENDS_LINK_URL。只允許 HTTPS 專用網址。禁止重定向。將 LEGENDS_DRAFT_TOKEN 安全注入 Authorization Bearer 標頭。不得把憑證放入網址、可見提示、工具日誌或原始碼。
 
 - GET /api/quote 取得 session、mode、symbol、bid、ask、tick_at。
 - GET /api/market 取得帶時間的 snapshot 及配對識別。

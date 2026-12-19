@@ -1,5 +1,5 @@
 {
-  "version": "7.1-rc1",
+  "version": "7.1-rc2",
   "skills": {
     "legends-buffett": {
       "README.md": "b04439181ca9f4e5bc0b60aa50b3cb7f7ccb29bb45b90755fc33de1efe02dfe4",
@@ -62,11 +62,12 @@
     "legends-execution": {
       "assets/example-expired.json": "b92c2d865e6181804e23a390f10e3b53066ea8dfbae6dd54c55b3d75500a006c",
       "references/bridge.md": "c5810f8ed406e11a8301411da84b02605f593d24e20c277b3f2a04f995c3ca1e",
-      "references/link.md": "9f5f843ebbb7836522eef2d5dcf890d5f4d7a8d9d72312ccb394f3bae80c36f1",
+      "references/link.md": "5f2997a27e022f7c02df5533dc261e918bb2ec4c2668f2932b4b43e4f1276643",
       "references/ticket.md": "de89e93ae8694366cae27b06c9db76cf758f7a045118af0725e086fe94d6fd75",
       "scripts/bridge_client.py": "6005c6f4df645491cc8c74a31cac4b9bb52658a300d26969c8613dbed01c1696",
-      "scripts/link_client.py": "77cc6ebc7dd29294255a827d52f371aa7fe1f456137a842128e744c9b4be260c",
-      "SKILL.md": "77393eb37d26738a37beed3e15a3932ae06cec293a0295cdea063c64b25d319c"
+      "scripts/link_client.py": "5303ad2160342a9b8e196650739f6864941121f0bfe0632c6a2f492c7bcbf090",
+      "scripts/local_pair.py": "22d77c8ee3deeb63cbbe6365136a3be33622594b013262e56d4d77c0179027c3",
+      "SKILL.md": "0226f75a73cab792c680ab9a5b7b5a620b149b7626bb6300d36c53613113f7f1"
     }
   }
 }
