@@ -15,20 +15,22 @@ STATE_DIR=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'InvestmentLegen
 class Desk:
     def __init__(self,root,api):
         self.root=root; self.api=api; self.p=None; self.conn_path=None; self.journal=Journal(STATE_DIR/'demo-attempts.sqlite3'); self.bridge_cache=ReceiptCache(STATE_DIR/'bridge-receipts.sqlite3'); self.bridge=BridgePanel(self,self.bridge_cache,STATE_DIR/'relay')
-        root.title('Investment Legends v7.0 RC2 | MT5 Demo Trade Desk')
+        root.title('Investment Legends v7.1 RC1 | MT5 Trade Desk')
         root.geometry('1050x790'); root.minsize(870,650)
         outer=ttk.Frame(root,padding=14); outer.pack(fill='both',expand=True)
-        ttk.Label(outer,text='MT5 DEMO Trade Desk · 本機交易確認',font=('Segoe UI',17,'bold')).pack(anchor='w')
-        ttk.Label(outer,text='只支援 Demo 市價開倉；真倉、加倉、掛單、平倉及自動送單均不支援。請先閱讀 MT5-START.md。',wraplength=920).pack(anchor='w',pady=(4,10))
-        terminal=ttk.LabelFrame(outer,text='1 / 專用 Demo 終端（請勿使用真倉終端）',padding=8); terminal.pack(fill='x')
+        ttk.Label(outer,text='MT5 Trade Desk · 對話確認連結 / 本機 Demo',font=('Segoe UI',17,'bold')).pack(anchor='w')
+        ttk.Label(outer,text='連接終端後設定風控，再選「對話確認連結」。預設 Demo，真倉須另行啟用。下方 JSON 及舊版配對只限 Demo。',wraplength=920).pack(anchor='w',pady=(4,10))
+        terminal=ttk.LabelFrame(outer,text='1 / 專用 MT5 終端 · 請核對帳戶及伺服器',padding=8); terminal.pack(fill='x')
         self.path=tk.StringVar(); self.account=tk.StringVar(value='Not connected / 未連接')
         ttk.Entry(terminal,textvariable=self.path).pack(side='left',fill='x',expand=True)
         ttk.Button(terminal,text='偵測已開啟 MT5',command=self.find_terminal).pack(side='left',padx=5)
         ttk.Button(terminal,text='手動選擇 exe',command=self.pick_terminal).pack(side='left',padx=5)
         ttk.Button(terminal,text='連接 / 檢查',command=self.connect_clicked).pack(side='left')
         info_row=ttk.Frame(outer); info_row.pack(fill='x',pady=(5,5))
-        ttk.Label(info_row,textvariable=self.account,wraplength=720).pack(side='left',fill='x',expand=True)
-        ttk.Button(info_row,text='AI ↔ MT5 一鍵配對',command=self.bridge.open).pack(side='right')
+        ttk.Label(info_row,textvariable=self.account,wraplength=490).pack(side='left',fill='x',expand=True)
+        self.link=None
+        ttk.Button(info_row,text='對話確認連結 · Demo / LIVE',command=self.open_link).pack(side='right',padx=4)
+        ttk.Button(info_row,text='舊版 Demo 配對',command=self.bridge.open).pack(side='right')
         split=ttk.Panedwindow(outer,orient='horizontal'); split.pack(fill='both',expand=True,pady=(3,5))
         left=ttk.Frame(split,padding=(0,0,8,0)); right=ttk.Frame(split); split.add(left,weight=1); split.add(right,weight=1)
         lim=ttk.LabelFrame(left,text='2 / 本地風控（範例預設，請核對合約及幣別）',padding=8); lim.pack(fill='x')
@@ -56,6 +58,13 @@ class Desk:
         ttk.Button(pframe,text='人工核對後解除未確認狀態',command=self.reconcile).pack(fill='x',pady=(4,0))
         ttk.Label(outer,text='止損估算不等於最大可能損失；成交價、滑點、跳空及成本可能超出估算。不可自動重送。',wraplength=960).pack(anchor='w',pady=(3,0))
         root.protocol('WM_DELETE_WINDOW',self.close)
+    def open_link(self):
+        try:
+            from link_panel import Panel
+            self.link=Panel(self)
+            self.root.wait_window(self.link.w)
+        except Exception as e: self.error(e)
+        finally: self.link=None
     def log(self,text):
         self.output.configure(state='normal'); self.output.delete('1.0','end'); self.output.insert('1.0',text); self.output.configure(state='disabled')
     def invalidate(self):
@@ -65,7 +74,7 @@ class Desk:
     def choose_local(self,title,items,callback):
         w=tk.Toplevel(self.root); w.title(title); w.transient(self.root); w.geometry('740x300')
         frame=ttk.Frame(w,padding=12); frame.pack(fill='both',expand=True)
-        ttk.Label(frame,text='請親自選擇正確的專用 Demo 終端／券商代號。',wraplength=685).pack(anchor='w')
+        ttk.Label(frame,text='請親自選擇正確的專用 MT5 終端／券商代號。',wraplength=685).pack(anchor='w')
         box=tk.Listbox(frame,exportselection=False,height=8); sb=ttk.Scrollbar(frame,orient='horizontal',command=box.xview); box.configure(xscrollcommand=sb.set)
         box.pack(fill='both',expand=True,pady=5); sb.pack(fill='x')
         for item in items: box.insert('end',item)
@@ -77,21 +86,21 @@ class Desk:
         ttk.Button(frame,text='選用（不會自動登入或下單）',command=choose).pack(anchor='e',pady=5)
     def find_terminal(self):
         items=running_terminals()
-        if not items: messagebox.showinfo('未偵測到','先開啟專用 Demo MT5；或手動選擇 terminal64.exe。',parent=self.root); return
+        if not items: messagebox.showinfo('未偵測到','先開啟專用 MT5；或手動選擇 terminal64.exe。',parent=self.root); return
         def picked(p): self.bridge.stop(); self.invalidate(); self.path.set(p)
         self.choose_local('已開啟的 MT5 終端',items,picked)
     def find_gold(self):
         try:
             require(not self.bridge.running,'停止 Bridge 才能改配對商品')
             self.ensure_connection(); ai=self.api.account_info()
-            require(ai is not None and ai.trade_mode==self.api.ACCOUNT_TRADE_MODE_DEMO,'Only dedicated Demo terminal for discovery')
+            require(ai is not None and ai.trade_mode in (self.api.ACCOUNT_TRADE_MODE_DEMO,getattr(self.api,'ACCOUNT_TRADE_MODE_REAL',2)),'Unsupported account type')
             items=visible_gold_symbols(self.api)
             if not items: messagebox.showinfo('未找到黃金代號','請先在 MT5 Market Watch 加入券商的黃金商品。',parent=self.root); return
             def picked(symbol): self.invalidate(); self.limits['symbol'].set(symbol)
             self.choose_local('Market Watch 黃金候選（核對合約）',items,picked)
         except Exception as e: self.error(e)
     def pick_terminal(self):
-        p=filedialog.askopenfilename(title='Select dedicated Demo terminal64.exe',filetypes=[('MT5 executable','*.exe')]);
+        p=filedialog.askopenfilename(title='Select dedicated MT5 terminal64.exe',filetypes=[('MT5 executable','*.exe')]);
         if p: self.bridge.stop(); self.path.set(p); self.invalidate()
     def connect(self):
         p=Path(self.path.get().strip().strip('"'))
@@ -102,11 +111,11 @@ class Desk:
         ai=self.api.account_info(); ti=self.api.terminal_info()
         require(ai is not None and ti is not None and ti.connected,'MT5 account not connected')
         require(Path(ti.path).resolve()==p.parent.resolve(),'MT5 returned a different terminal directory; stop and select the correct terminal')
-        mode='DEMO' if ai.trade_mode==self.api.ACCOUNT_TRADE_MODE_DEMO else 'NON-DEMO / BLOCKED FOR TRADE'
+        mode='DEMO' if ai.trade_mode==self.api.ACCOUNT_TRADE_MODE_DEMO else ('LIVE 真倉 · 未啟用' if ai.trade_mode==getattr(self.api,'ACCOUNT_TRADE_MODE_REAL',2) else 'BLOCKED')
         self.account.set(f'{mode} | Local account {ai.login} | {ai.server} | {ai.currency} | {ti.path}')
         return ai
     def connect_clicked(self):
-        try: self.bridge.stop(); self.invalidate(); self.connect(); self.log('Connected. Read-only snapshot available. Trading requires Demo, no existing exposure and full preview.')
+        try: self.bridge.stop(); self.invalidate(); self.connect(); self.log('已連線。請設定正確商品及風控，再選「對話確認連結」。下方 JSON 操作只限 Demo。')
         except Exception as e: self.error(e)
     def ensure_connection(self):
         require(self.conn_path is not None and Path(self.conn_path)==Path(self.path.get().strip().strip('"')),'Connect to selected terminal first')
@@ -183,6 +192,7 @@ class Desk:
         try: self.journal.reconcile(ident.strip(),note,confirmation); self.show_journal()
         except Exception as e: self.error(e)
     def close(self):
+        if getattr(self,"link",None): self.link.shutdown()
         self.bridge.close()
         try: self.api.shutdown()
         finally: self.root.destroy()

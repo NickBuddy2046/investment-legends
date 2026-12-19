@@ -1,3 +1,5 @@
+> **7.1 新功能**　[對話確認連結設定和驗收](../LINK-START.md) 支援 Demo 及另行啟用的 LIVE。下方舊版 JSON 和 Relay 的交易限制不變。
+
 # MT5 Bridge v7.0 RC2｜本機與雲端連接
 
 橋接服務已實作：Windows Trade Desk 讀取行情 → Relay → AI，AI 提交用戶指定的 Demo 工單 → Relay → Windows 本機 Inbox → 用戶親自預覽與批准 → MT5 Demo → 精簡回執。網路層只有市場資料、草案、回執，無 broker login 或 order_send API。各用戶使用各自的單租戶 Relay 與獨立 token；不能把一個部署／同一 token 共享給所有客戶。未經 Windows／券商真實驗收，不開放 Live。

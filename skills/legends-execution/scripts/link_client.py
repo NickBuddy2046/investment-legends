@@ -1,0 +1,50 @@
+"""AI-side tools: quotes, market data, draft and status. No approval capability."""
+import argparse, json, math, os, re, sys, uuid
+from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
+from urllib.error import HTTPError
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args): return None
+
+def call(path,payload=None):
+    base=os.environ.get('LEGENDS_LINK_URL','').rstrip('/')
+    token=os.environ.get('LEGENDS_DRAFT_TOKEN','')
+    if not (base=='http://127.0.0.1:8766' or re.fullmatch(r'https://(?:[a-z0-9-]+\.)+[a-z]{2,63}',base)):
+        raise ValueError('Configure the verified gateway URL')
+    if not re.fullmatch(r'[\w-]{43}',token,re.ASCII): raise ValueError('Configure draft token in secrets')
+    if not re.fullmatch(r'/api/(?:quote|market|draft|receipt/[0-9a-f-]{36})',path): raise ValueError('Unsupported action')
+    data=None if payload is None else json.dumps(payload,allow_nan=False).encode()
+    req=Request(base+path,data=data,headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+    with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=12) as r:
+        result=json.loads(r.read(524288))
+    if path=='/api/draft':
+        if result.get('proposal_id')!=payload['proposal_id'] or result.get('mode')!=payload['mode'] or not re.fullmatch(re.escape(base)+r'/review/[A-Za-z0-9_-]{43}',result.get('confirm_url','')):
+            raise ValueError('Unexpected confirmation link')
+    return result
+
+def main():
+    parser=argparse.ArgumentParser()
+    sub=parser.add_subparsers(dest='cmd',required=True)
+    for k in ['quote','market']: sub.add_parser(k)
+    sub.add_parser('receipt').add_argument('id',type=uuid.UUID)
+    d=sub.add_parser('draft')
+    d.add_argument('--session',required=True)
+    d.add_argument('--mode',required=True,choices=['DEMO','LIVE'])
+    d.add_argument('--symbol',required=True); d.add_argument('--side',required=True,choices=['BUY','SELL'])
+    for key in ('volume','sl','tp','reference_price'):
+        d.add_argument('--'+key.replace('_','-'),type=float,required=True)
+    a=vars(parser.parse_args()); cmd=a.pop('cmd')
+    try:
+        if cmd=='draft':
+            a['proposal_id']=str(uuid.uuid4())
+            result=call('/api/draft',a)
+        elif cmd=='receipt': result=call('/api/receipt/'+str(a['id']))
+        else: result=call('/api/'+cmd)
+        print(json.dumps(result,ensure_ascii=False,allow_nan=False)); return 0
+    except Exception as e:
+        error='Unavailable or invalid response. Check the desk. Do not resubmit.'
+        if isinstance(e,HTTPError):
+            try: error=str(json.loads(e.read(512))['error'])[:140]
+            except Exception: pass
+        print(json.dumps(dict(error=error,proposal_id=a.get('proposal_id'),auto_retry=False))); return 2
+if __name__=='__main__': sys.exit(main())

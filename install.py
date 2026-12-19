@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '7.0-rc2'
+VERSION = '7.1-rc1'
 SKILLS = ('legends-buffett', 'legends-livermore', 'legends-dalio', 'legends-simons', 'legends-council', 'legends-execution')
 LOCAL = ('codex', 'claude', 'hermes', 'openclaw')
 TARGETS = ('auto', 'all-local', 'portable', *LOCAL, 'openbot', 'zo', 'generic')
@@ -108,7 +108,7 @@ def install_one(src, dest, expected, verify=False, upgrade_hash=None, upgrade_ca
         if not verify and matches:
             upgrade = True; previous_label=matches[0]; previous_hash=candidates[previous_label]
         else:
-            raise InstallError(f'CONFLICT: {dest}. Existing files kept unchanged. Use --upgrade for exact unmodified v5/v6/v7 RC1, otherwise back up manually.')
+            raise InstallError(f'CONFLICT: {dest}. Existing files kept unchanged. Use --upgrade for exact unmodified v5/v6/v7 RC1 or RC2, otherwise back up manually.')
     if verify:
         raise InstallError(f'MISSING: {dest}')
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -142,7 +142,7 @@ def install_one(src, dest, expected, verify=False, upgrade_hash=None, upgrade_ca
 def run(targets, home, workspace=None, generic=None, verify=False, detect=True, root=ROOT, upgrade_v5=False, upgrade_v6=False, upgrade_v7=False):
     manifest = verify_source(root)
     old = {}
-    for label,enabled in [('v5',upgrade_v5),('v6',upgrade_v6),('v7',upgrade_v7)]:
+    for label,enabled in [('v5',upgrade_v5),('v6',upgrade_v6),('v7',upgrade_v7),('v7rc2',upgrade_v7)]:
         if enabled and not verify: old[label]=json.loads((root/'github'/f'{label}-install-manifest.json').read_text(encoding='utf-8'))['skills']
     destinations, messages = roots_for(targets, home, workspace, generic, detect)
     rows = []
@@ -157,7 +157,7 @@ def run(targets, home, workspace=None, generic=None, verify=False, detect=True, 
     return rows, messages
 
 def main():
-    p = argparse.ArgumentParser(description='Investment Legends v7.0 RC2 offline skill installer')
+    p = argparse.ArgumentParser(description='Investment Legends v7.1 RC1 offline skill installer')
     p.add_argument('--target', choices=TARGETS, action='append', help='Repeat to install multiple targets.')
     p.add_argument('--workspace', type=Path, help='Verified existing OpenBot or legacy Zo workspace root.')
     p.add_argument('--skills-dir', type=Path, help='Confirmed skill folder for generic host.')
@@ -171,15 +171,15 @@ def main():
     args=p.parse_args()
     targets = args.target or ['auto']
     if args.interactive and not args.target:
-        print('Investment Legends v7.0 RC2\nSix skills: four masters, council, MT5 operator.\n')
+        print('Investment Legends v7.1 RC1\nSix skills: four masters, council, MT5 operator.\n')
         print('1. Auto-detect installed local agents (default)\n2. All local: Codex / Claude Code / Hermes / OpenClaw\n3. Codex\n4. Claude Code\n5. Hermes\n6. OpenClaw\n7. OpenBot (CLI or existing workspace)\n8. Portable only / cloud upload\n9. Cancel')
         choice=input('Select [1-9]: ').strip() or '1'
         options={'1':'auto','2':'all-local','3':'codex','4':'claude','5':'hermes','6':'openclaw','7':'openbot','8':'portable'}
         if choice not in options:
-            print('Cancelled. No files changed.'); return 0
+            print('Cancelled. No files changed.'); return 1
         targets=[options[choice]]
         if not (args.upgrade or args.upgrade_v5 or args.upgrade_v6 or args.upgrade_v7 or args.verify):
-            args.upgrade=input('Upgrade exact unmodified v5/v6/v7 RC1 (with backup) if found? [y/N]: ').strip().lower()=='y'
+            args.upgrade=input('Upgrade exact unmodified v5/v6/v7 RC1 or RC2 (with backup) if found? [y/N]: ').strip().lower()=='y'
         if choice=='7' and not args.workspace:
             path=input('Existing OpenBot workspace root (leave blank for CLI -s portable mode): ').strip().strip('"')
             if path: args.workspace=Path(path)
@@ -198,7 +198,7 @@ def main():
         for msg in messages: print('NOTE:',msg)
         print('\nFile installation check:', 'OK' if success else 'INCOMPLETE')
         print('Restart your AI and ask it to list the six skills. File copy does NOT prove host activation.')
-        print('For optional MT5 Demo: run Connect-MT5-Windows.cmd on the MT5 Windows PC.')
+        print('For the optional MT5 desk (default Demo): run Connect-MT5-Windows.cmd on the MT5 Windows PC.')
     return 0 if success else 1
 
 if __name__=='__main__':

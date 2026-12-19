@@ -1,5 +1,5 @@
 {
-  "version": "7.0-rc2",
+  "version": "7.1-rc1",
   "skills": {
     "legends-buffett": {
       "README.md": "b04439181ca9f4e5bc0b60aa50b3cb7f7ccb29bb45b90755fc33de1efe02dfe4",
@@ -54,17 +54,19 @@
       "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
     },
     "legends-council": {
-      "SKILL.md": "21ea519a5a1a7e28c3fc9500353a4fd827f45b92f1c53dc1474232550c093c76",
-      "scripts/bridge_client.py": "6005c6f4df645491cc8c74a31cac4b9bb52658a300d26969c8613dbed01c1696",
       "references/bridge.md": "c5810f8ed406e11a8301411da84b02605f593d24e20c277b3f2a04f995c3ca1e",
-      "references/market-data.md": "3dce68700711867dafa148cd012499147c3b1d2155958ed6b0ed65461474fcfd"
+      "references/market-data.md": "3dce68700711867dafa148cd012499147c3b1d2155958ed6b0ed65461474fcfd",
+      "scripts/bridge_client.py": "6005c6f4df645491cc8c74a31cac4b9bb52658a300d26969c8613dbed01c1696",
+      "SKILL.md": "630bcadcee963de96673fddd1fa7e386606f4fbeca9ed449ab6a39a5269ac85f"
     },
     "legends-execution": {
-      "SKILL.md": "f333ddaddd70a4b85fcd9ada50c0ea6439126312c1804a8076436e448963210e",
-      "scripts/bridge_client.py": "6005c6f4df645491cc8c74a31cac4b9bb52658a300d26969c8613dbed01c1696",
       "assets/example-expired.json": "b92c2d865e6181804e23a390f10e3b53066ea8dfbae6dd54c55b3d75500a006c",
       "references/bridge.md": "c5810f8ed406e11a8301411da84b02605f593d24e20c277b3f2a04f995c3ca1e",
-      "references/ticket.md": "de89e93ae8694366cae27b06c9db76cf758f7a045118af0725e086fe94d6fd75"
+      "references/link.md": "9f5f843ebbb7836522eef2d5dcf890d5f4d7a8d9d72312ccb394f3bae80c36f1",
+      "references/ticket.md": "de89e93ae8694366cae27b06c9db76cf758f7a045118af0725e086fe94d6fd75",
+      "scripts/bridge_client.py": "6005c6f4df645491cc8c74a31cac4b9bb52658a300d26969c8613dbed01c1696",
+      "scripts/link_client.py": "77cc6ebc7dd29294255a827d52f371aa7fe1f456137a842128e744c9b4be260c",
+      "SKILL.md": "77393eb37d26738a37beed3e15a3932ae06cec293a0295cdea063c64b25d319c"
     }
   }
 }

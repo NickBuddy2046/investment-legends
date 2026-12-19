@@ -1,4 +1,4 @@
-"""MT5 Demo-only execution core. No network listener; all approvals are local.
+"""MT5 execution core. Demo by default. Live requires a separate local session. The legacy Relay and Desk remain Demo only.
 Broker object is injected for deterministic tests. Does not recommend orders.
 """
 from dataclasses import dataclass, asdict
@@ -55,10 +55,10 @@ def load_ticket(raw, now=None):
 def valid_symbol(s):
     return isinstance(s,str) and re.fullmatch(r'[A-Za-z0-9._+\-#]{1,40}',s) is not None
 
-def validate_ticket(data, now=None):
+def validate_ticket(data, now=None, *, mode='DEMO'):
     now=now or utc_now()
     require(isinstance(data,dict) and set(data)==FIELDS, 'Ticket schema fields missing or unexpected; no extra account/risk/approval fields allowed')
-    require(data['schema']==SCHEMA and data['mode']=='DEMO' and data['intent']=='USER_SELECTED','DEMO, USER_SELECTED and correct schema are required')
+    require(data['schema']==SCHEMA and mode in ('DEMO','LIVE') and data['mode']==mode and data['intent']=='USER_SELECTED','Mode mismatch, invalid intent or incorrect schema')
     try: ident=uuid.UUID(data['proposal_id'])
     except (ValueError,TypeError,AttributeError): raise TradeError('proposal_id must be canonical UUIDv4')
     require(ident.version==4 and str(ident)==data['proposal_id'],'proposal_id must be canonical UUIDv4')
@@ -94,7 +94,7 @@ class Limits:
     def check(self):
         require(valid_symbol(self.symbol),'Set exact locally allowed symbol')
         require(number(self.max_volume,'max_volume')<=100,'max_volume out of range')
-        require(number(self.risk_pct,'risk_pct')<=2,'DEMO risk cap must be <= 2%')
+        require(number(self.risk_pct,'risk_pct')<=2,'Risk cap must be <= 2%')
         number(self.max_spread_price,'max_spread_price'); number(self.max_drift_price,'max_drift_price')
         require(type(self.deviation_points)==int and 0<=self.deviation_points<=1000,'Deviation must be integer 0..1000 points')
         number(self.cost_buffer,'cost_buffer',False)
@@ -129,7 +129,7 @@ class Preview:
     checked_at: datetime
     request: dict
     def summary(self):
-        return {'account':asdict(self.account),'terminal_path':self.terminal_path,'mode':'DEMO',
+        return {'account':asdict(self.account),'terminal_path':self.terminal_path,'mode':self.ticket['mode'],
                 'ticket':self.ticket,'bid':self.bid,'ask':self.ask,'reference_entry':self.price,
                 'spread_price':self.spread,'point':self.point,'tick_size':self.tick_size,'stop_distance':self.stop_distance,
                 'estimated_loss_with_buffer':self.risk_estimate,'equity':self.equity,'risk_budget':self.risk_budget,
@@ -158,11 +158,23 @@ def aligned(x,step,origin=0):
         return abs(k-k.to_integral_value())<=Decimal('0.0000001')
     except (InvalidOperation,ZeroDivisionError): return False
 
-def connected_account(api, expected=None, terminal_path=None):
+@dataclass(frozen=True)
+class Binding:
+    account: Account
+    path: str
+    data_path: str
+    mode: str
+
+def connected_account(api, expected=None, terminal_path=None, *, binding=None):
     ti=api.terminal_info(); ai=api.account_info()
     require(ti is not None and ai is not None and getattr(ti,'connected',False),'MT5 terminal/account is not connected')
-    require(getattr(ai,'trade_mode',None)==api.ACCOUNT_TRADE_MODE_DEMO,'REAL/CONTEST/unknown account BLOCKED. Demo only.')
-    require(getattr(ti,'trade_allowed',False) and not getattr(ti,'tradeapi_disabled',True),'MT5 trading or external Python API is disabled; check Demo terminal settings')
+    mode=binding.mode if binding else 'DEMO'
+    wanted=api.ACCOUNT_TRADE_MODE_DEMO if mode=='DEMO' else getattr(api,'ACCOUNT_TRADE_MODE_REAL',None)
+    require(mode in ('DEMO','LIVE') and type(wanted) is int and type(getattr(ai,'trade_mode',None)) is int and ai.trade_mode==wanted,'Wrong MT5 account type or unsupported contest account')
+    if binding:
+        require(binding.data_path and getattr(ti,'data_path',None)==binding.data_path and ti.path==binding.path and
+                Account(ai.login,ai.server,ai.currency)==binding.account,'Bound account or MT5 terminal changed')
+    require(getattr(ti,'trade_allowed',False) and not getattr(ti,'tradeapi_disabled',True),'MT5 trading or external Python API is disabled; check terminal settings')
     require(getattr(ai,'trade_allowed',False) and getattr(ai,'trade_expert',False),'Account trading/expert permission disabled')
     account=Account(int(ai.login),str(ai.server),str(ai.currency))
     require(account.login>0 and bool(account.server) and bool(account.currency),'Account identity incomplete')
@@ -172,14 +184,14 @@ def connected_account(api, expected=None, terminal_path=None):
     if terminal_path is not None: require(path==terminal_path,'Terminal changed since approval')
     return ai,account,path
 
-def preview(api,ticket,limits,now=None,previous=None):
+def preview(api,ticket,limits,now=None,previous=None,*,binding=None):
     now=now or utc_now()
-    t=validate_ticket(ticket,now); limits.check()
+    t=validate_ticket(ticket,now,mode=binding.mode if binding else 'DEMO'); limits.check()
     require(t['symbol']==limits.symbol,'Ticket symbol is not the exact locally allowed symbol')
     if previous:
         require(t==previous.ticket and limits==previous.limits,'Ticket or local limits changed; preview again')
         require(0 <= (now-previous.checked_at).total_seconds() <= 60,'Preview expired (60s); preview again')
-    ai,account,path=connected_account(api,previous.account if previous else None,previous.terminal_path if previous else None)
+    ai,account,path=connected_account(api,previous.account if previous else None,previous.terminal_path if previous else None,binding=binding)
     # Conservative demo v1: no existing positions or pending orders on ANY symbol.
     positions,orders=api.positions_get(),api.orders_get()
     require(positions is not None and orders is not None,'Cannot verify open positions/pending orders')
@@ -240,7 +252,7 @@ def preview(api,ticket,limits,now=None,previous=None):
     require(checked is not None and getattr(checked,'retcode',None)==0,
             f"order_check refused or unavailable: {getattr(checked,'retcode',None)} {getattr(checked,'comment','')}")
     # Detect account change around broker check before showing approval.
-    connected_account(api,account,path)
+    connected_account(api,account,path,binding=binding)
     return Preview(dict(t),account,path,limits,price,bid,ask,spread,point,ticksize,sd,risk,equity,budget,margin,free,fill_name,now,request)
 
 class Journal:
@@ -251,6 +263,10 @@ class Journal:
             c.execute('CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, state TEXT NOT NULL, utc TEXT NOT NULL, payload TEXT NOT NULL, result TEXT)')
     def connect(self):
         c=sqlite3.connect(self.path,timeout=3); c.execute('PRAGMA synchronous=FULL'); return c
+    def check_clear(self):
+        with closing(self.connect()) as c:
+            require(not c.execute('SELECT id FROM attempts WHERE state IN (?,?,?,?) LIMIT 1',UNRESOLVED).fetchone(),
+                'Unresolved previous submission; inspect the MT5 history first')
     def reserve(self,p):
         c=self.connect()
         try:
@@ -287,10 +303,13 @@ def result_summary(r):
     # Only safe local broker result fields, never credentials.
     return {k:getattr(r,k,None) for k in ('retcode','deal','order','volume','price','bid','ask','comment','request_id','retcode_external')}
 
-def send_approved(api,old,ticket,limits,journal,confirmation,now=None):
-    """Called only by local GUI after user confirmation. Not exposed as CLI/API."""
-    require(confirmation==f'DEMO {old.account.login}','Local account confirmation does not match')
-    fresh=preview(api,ticket,limits,now,previous=old)
+def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=None,guard=None):
+    mode=binding.mode if binding else 'DEMO'
+    if binding is not None:
+        require(callable(guard),'Approval session required')
+        guard()
+    require(confirmation==f'{mode} {old.account.login}','Local account confirmation does not match')
+    fresh=preview(api,ticket,limits,now,previous=old,binding=binding)
     # Repreview on any increased risk/margin or filling change instead of silently changing approved conditions.
     require(fresh.risk_estimate<=old.risk_estimate+1e-8 and fresh.margin<=old.margin+1e-8,
             'Estimated risk or margin increased; preview again')
@@ -298,9 +317,9 @@ def send_approved(api,old,ticket,limits,journal,confirmation,now=None):
     journal.reserve(fresh)  # Durable claim BEFORE external side effect. Blocks concurrent sends.
     ident=fresh.ticket['proposal_id']
     try:
-        # Final account + expiry checks. Account switching can still race the terminal; demo only.
-        validate_ticket(fresh.ticket,now or utc_now())
-        connected_account(api,fresh.account,fresh.terminal_path)
+        # Final account + expiry checks. Account switching can still race the terminal.
+        validate_ticket(fresh.ticket,now or utc_now(),mode=mode)
+        connected_account(api,fresh.account,fresh.terminal_path,binding=binding)
         positions,orders=api.positions_get(),api.orders_get()
         require(positions is not None and orders is not None and not positions and not orders,'Exposure changed after check')
         # Check the last quote again just before submitting. A new, worse entry needs a new preview.
@@ -315,7 +334,13 @@ def send_approved(api,old,ticket,limits,journal,confirmation,now=None):
             require(last_price<=fresh.price+1e-10 and sl<last_bid and tp>last_ask and last_bid-sl+1e-10>=dist and tp-last_bid+1e-10>=dist,'BUY quote/risk changed after check')
         else:
             require(last_price>=fresh.price-1e-10 and sl>last_ask and tp<last_bid and sl-last_ask+1e-10>=dist and last_ask-tp+1e-10>=dist,'SELL quote/risk changed after check')
-        connected_account(api,fresh.account,fresh.terminal_path)
+        connected_account(api,fresh.account,fresh.terminal_path,binding=binding)
+        if binding is not None:
+            guard()
+            end=now or utc_now()
+            validate_ticket(fresh.ticket,end,mode=mode)
+            require(0 <= (end-old.checked_at).total_seconds() <= 60,'Preview expired')
+        elif guard: guard()
     except Exception as e:
         journal.finish(ident,'BLOCKED',{'error':str(e),'sent':False}); raise
     try:

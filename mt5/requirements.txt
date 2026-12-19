@@ -1,2 +1,4 @@
 # Windows x64 CPython 3.10-3.14; check matching PyPI wheel.
 MetaTrader5==5.0.6231
+
+waitress==3.0.2

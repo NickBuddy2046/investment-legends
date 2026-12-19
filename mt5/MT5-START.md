@@ -1,3 +1,5 @@
+> **7.1 新功能**　[對話確認連結設定和驗收](../LINK-START.md) 支援 Demo 及另行啟用的 LIVE。下方舊版 JSON 和 Relay 的交易限制不變。
+
 # v7 更新：本機與雲端 MT5 Bridge
 
 本文件其餘部分為原有本機 JSON 操作，仍可使用。**v7 可選的一鍵配對及自動同步**見 [bridge/BRIDGE-START.md](../bridge/BRIDGE-START.md)。Bridge 不改真倉、遠端批准、現有風控及本機確認的限制。
