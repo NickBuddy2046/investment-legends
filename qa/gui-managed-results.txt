@@ -1,0 +1,20 @@
+test_demo_account_change_stops_pairing (__main__.ManagedGUI.test_demo_account_change_stops_pairing) ... ok
+test_managed_approve_and_receipt (__main__.ManagedGUI.test_managed_approve_and_receipt) ... ok
+test_non_demo_managed_refused (__main__.ManagedGUI.test_non_demo_managed_refused) ... ok
+test_pairing_controls_mapped (__main__.ManagedGUI.test_pairing_controls_mapped) ... ok
+test_rc2_account_change_cannot_preview_loaded_draft_before_next_poll (__main__.ManagedGUI.test_rc2_account_change_cannot_preview_loaded_draft_before_next_poll) ... ok
+test_rc2_account_change_during_confirmation_blocked (__main__.ManagedGUI.test_rc2_account_change_during_confirmation_blocked) ... ok
+test_rc2_explicit_switch_to_broker_suffix (__main__.ManagedGUI.test_rc2_explicit_switch_to_broker_suffix) ... ok
+test_rc2_late_response_from_prior_generation_ignored (__main__.ManagedGUI.test_rc2_late_response_from_prior_generation_ignored) ... ok
+test_rc2_network_failure_after_preview_blocks_approval (__main__.ManagedGUI.test_rc2_network_failure_after_preview_blocks_approval) ... ok
+test_rc2_remote_repair_after_local_preview_blocks_approval (__main__.ManagedGUI.test_rc2_remote_repair_after_local_preview_blocks_approval) ... ok
+test_reconnect_stops_pairing (__main__.ManagedGUI.test_reconnect_stops_pairing) ... ok
+test_start_cancel_no_relay (__main__.ManagedGUI.test_start_cancel_no_relay) ... ok
+test_stop_closes_relay_and_dialog (__main__.ManagedGUI.test_stop_closes_relay_and_dialog) ... ok
+test_symbol_change_stops_sync (__main__.ManagedGUI.test_symbol_change_stops_sync) ... ok
+test_verified_pair_refreshes_dialog (__main__.ManagedGUI.test_verified_pair_refreshes_dialog) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 10.843s
+
+OK

@@ -1,0 +1,41 @@
+{
+  "as_of": "2025-01-02T12:00:00+08:00",
+  "records": [
+    {
+      "id": "V1",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜正常化淨利",
+      "unit": "虛構貨幣/年",
+      "value": 140,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "V2",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜合適非現金調整",
+      "unit": "虛構貨幣/年",
+      "value": 25,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "V3",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜維持性資本開支",
+      "unit": "虛構貨幣/年",
+      "value": 45,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "V4",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜增量營運資金",
+      "unit": "虛構貨幣/年",
+      "value": 12,
+      "kind": "hypothetical"
+    }
+  ]
+}

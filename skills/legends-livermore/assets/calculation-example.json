@@ -1,0 +1,22 @@
+{
+  "op": "range_review",
+  "args": {
+    "prior_bars": [
+      {
+        "open": 103,
+        "high": 110,
+        "low": 100,
+        "close": 104
+      },
+      {
+        "open": 104,
+        "high": 109,
+        "low": 102,
+        "close": 107
+      }
+    ],
+    "side": "long",
+    "first_close": 111,
+    "confirmation_close": 108
+  }
+}

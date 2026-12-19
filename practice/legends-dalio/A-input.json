@@ -1,0 +1,32 @@
+{
+  "as_of": "2025-01-02T12:00:00+08:00",
+  "records": [
+    {
+      "id": "M1",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜通脹年率初值",
+      "unit": "%",
+      "value": 2.8,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "M2",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜發布前共識",
+      "unit": "%",
+      "value": 3.1,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "M3",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜前值",
+      "unit": "%",
+      "value": 2.7,
+      "kind": "hypothetical"
+    }
+  ]
+}

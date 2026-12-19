@@ -1,0 +1,7 @@
+請協助我安裝 Investment Legends v7.0 RC2。這是我提供的已核實 GitHub repo/固定 Release 或本地 ZIP。先檢查其 README、ZIP 來源及 START-HERE.md，確認目前是在本地、遠端 Linux、還是雲端工作區。請只安裝包內 skills/ 的六個完整資料夾，保留各自 SKILL.md、references、scripts、assets；不要安裝舊版、不要合併四個角色、不要修改其他 AI 設定、不要覆蓋已有內容、不要取得交易權限。
+
+若你確實支援 Agent Skills，先確認你這個版本的原生技能目錄（參考 docs/PLATFORMS.md）；有獲准的終端才使用 `python3 install.py --target <已確認平台>`（Windows 可用 `py -3`），或按宿主支援方式匯入全部六個資料夾。Zo 舊版需已核實的 workspace/Skills；新 Zo Cloud 必須核對實際功能，不能假設本機路徑等同雲端。若有多種 OpenBot，先識別版本。沒有權限或無法確定目錄時先停，不要聲稱安裝完成；改用 portable/ALL-IN-ONE.md 的純文字模式（上下文不足則 TEAM-LITE.md）。
+
+安裝後請列出 legends-buffett、legends-livermore、legends-dalio、legends-simons、legends-council、legends-execution 的實際檔案路徑及各自能否被宿主讀取。重開會話後核對原生技能列表及執行 docs/SMOKE-TEST.md，不要假稱已驗證四個獨立模型、持久記憶或交易連線。
+
+請不要替我安裝或開啟 MT5 交易權限，也不要替我送單。下單專員只整理我已選定的 Demo 工單；Windows MT5 Trade Desk 由我本人按指引另行安裝、預覽、確認。若我已親自配置 MT5 Bridge 及 AI secret，請從已安裝的角色目錄依 references/market-bridge.md（四位大師）或 references/bridge.md（協調員／下單專員）執行 doctor、status、market。只讀角色只需要 LEGENDS_BRIDGE_URL 與 LEGENDS_RESEARCH_TOKEN；不要要求 DESK Token。只有下單專員需要草案權限才由我另行配置 LEGENDS_AI_TOKEN，只在我另行明確指定完整 Demo 工單時交接草案，不能代批准。沒有授權、網路或安全 secret 工具則按手動 JSON。沒有安裝權限就按通用 MD 方式工作。請使用繁體中文。

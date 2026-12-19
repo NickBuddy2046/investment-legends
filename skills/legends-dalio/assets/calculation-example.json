@@ -1,0 +1,9 @@
+{
+  "op": "surprise",
+  "args": {
+    "actual": 3.2,
+    "consensus": 3.5,
+    "previous": 3,
+    "unit": "percent_points"
+  }
+}

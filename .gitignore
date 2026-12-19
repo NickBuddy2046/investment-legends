@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+private-config.json
+bridge-state/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.pem
+*.key
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+dist/

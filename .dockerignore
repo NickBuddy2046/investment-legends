@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+private-config.json
+**/*.sqlite3*
+**/*.db
+**/*.pem
+**/*.key
+**/__pycache__
+dist

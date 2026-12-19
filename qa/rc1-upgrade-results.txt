@@ -1,0 +1,5 @@
+RC1 clean install: 30
+RC1 -> RC2 upgrade: 30
+RC2 file verification: 30
+RC1 skill backups: 30
+Host runtime not tested; all paths are isolated test directories.

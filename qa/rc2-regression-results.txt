@@ -1,0 +1,18 @@
+test_account_switch_unseen_draft_and_all_tokens_revoked (test_pairing_rc2.PairingRegressions.test_account_switch_unseen_draft_and_all_tokens_revoked) ... ok
+test_cli_requires_pairing_argument_and_refuses_old_pairing (test_pairing_rc2.PairingRegressions.test_cli_requires_pairing_argument_and_refuses_old_pairing) ... ok
+test_concurrent_pair_and_submit_never_exposes_old_draft (test_pairing_rc2.PairingRegressions.test_concurrent_pair_and_submit_never_exposes_old_draft) ... ok
+test_draft_requires_current_pairing_header (test_pairing_rc2.PairingRegressions.test_draft_requires_current_pairing_header) ... ok
+test_late_receipt_can_reconcile_history_not_reactivate (test_pairing_rc2.PairingRegressions.test_late_receipt_can_reconcile_history_not_reactivate) ... ok
+test_legacy_database_drafts_migrated_as_history_and_receipts_preserved (test_pairing_rc2.PairingRegressions.test_legacy_database_drafts_migrated_as_history_and_receipts_preserved) ... ok
+test_legacy_receipt_cache_is_history_only (test_pairing_rc2.PairingRegressions.test_legacy_receipt_cache_is_history_only) ... ok
+test_old_server_generation_fenced_even_if_still_reachable (test_pairing_rc2.PairingRegressions.test_old_server_generation_fenced_even_if_still_reachable) ... ok
+test_pair_compare_and_set_rejects_stale_request (test_pairing_rc2.PairingRegressions.test_pair_compare_and_set_rejects_stale_request) ... ok
+test_read_and_ai_roles_cannot_pair_or_unpair (test_pairing_rc2.PairingRegressions.test_read_and_ai_roles_cannot_pair_or_unpair) ... ok
+test_same_context_restart_new_pairing_reuses_tokens_not_drafts (test_pairing_rc2.PairingRegressions.test_same_context_restart_new_pairing_reuses_tokens_not_drafts) ... ok
+test_superseded_desk_cannot_write_or_read_inbox (test_pairing_rc2.PairingRegressions.test_superseded_desk_cannot_write_or_read_inbox) ... ok
+test_switch_symbol_and_return_preserves_single_ledger (test_pairing_rc2.PairingRegressions.test_switch_symbol_and_return_preserves_single_ledger) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 7.276s
+
+OK

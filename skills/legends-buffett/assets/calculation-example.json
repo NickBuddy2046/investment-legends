@@ -1,0 +1,19 @@
+{
+  "op": "dcf_grid",
+  "args": {
+    "cashflows": [
+      10
+    ],
+    "discount_rates": [
+      0.1,
+      0.2
+    ],
+    "terminal_growth_rates": [
+      0,
+      0.1
+    ],
+    "shares": 10,
+    "basis": "FCFE",
+    "market_price": 8
+  }
+}

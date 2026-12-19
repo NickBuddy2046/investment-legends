@@ -1,0 +1,58 @@
+{
+  "version": "5.0-rc1",
+  "skills": {
+    "legends-buffett": {
+      "README.md": "4b35590fb0a5deda77690121b27a2a0e15a01f836c2cd458a981e783616a628c",
+      "SKILL.md": "d8aa37b1d90116e19a1b0c9f5a5396c1c37ac167895550d4439ca21062536052",
+      "scripts/calculations.py": "abefff2312bfa776d9aa8573a4fe9910c1ee295e6ce2ced9b08f65c6789a6637",
+      "scripts/evidence_snapshot.py": "6e09d96dfcb3df40155215f6c1e8f059d87f1c0732da26670542319fe8c9b9bd",
+      "assets/calculation-example.json": "a54366657accbc3e27b64d6684a0aa0cac45e8bd164fa8b759eaeb87e9ee087f",
+      "assets/replay-guide.md": "fa763e8c6e601570c11f4a71287700da482daee303deb03c3601530918f20e2c",
+      "references/playbook.md": "8959b0d3962faf9cc939cf4ba745a9b3ea160d285f39fdda9a3a386b14863daf",
+      "references/research.md": "da80b6e272cb58cc912402e84dd490d0b0bc70ebe00983e6108566b3441c3fc9",
+      "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
+    },
+    "legends-livermore": {
+      "README.md": "222a543d0deca0751af21e7d57d1b0d2efe628f1feb5bc160a26c27e024fc23f",
+      "SKILL.md": "ea7c93833210873abbdc03d41c00baddcabadac1f0a3cdc6ee31600b5b17fd75",
+      "scripts/calculations.py": "6cda5c62b8605b9bf959fdac61b2b2c05bbe676108dae7d479ca296bdce24d2c",
+      "scripts/evidence_snapshot.py": "6e09d96dfcb3df40155215f6c1e8f059d87f1c0732da26670542319fe8c9b9bd",
+      "assets/calculation-example.json": "8c6502db514d6a9c5a63b970c52e33afb3a4433b64bdbd834f627a8acbdad103",
+      "assets/replay-guide.md": "8cefdc5221f3c11d4abeb367e36549239b81cc04ad090426c1616a9bbe2ac613",
+      "references/playbook.md": "aa03c30eed7be85739670319d3b0636f5bbf67f1ece682ae217257f510dba561",
+      "references/research.md": "54d3649d7404df5efa5542c951a55559d689cd21aaa4755b832b1ce56ce12893",
+      "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
+    },
+    "legends-dalio": {
+      "README.md": "7ba64a0413ee23d5bb8c4dd7bd62fc2787e356003dc3585ae38e658277d6d2de",
+      "SKILL.md": "4227162927f9532f2111f20e1ab4009b49d6b602295f484ea300ef92d7131aa1",
+      "scripts/calculations.py": "46593e750a80c2add3c86f3e6f5ca8ed383bef5ac00eb16dfd997ebbbc058a07",
+      "scripts/evidence_snapshot.py": "6e09d96dfcb3df40155215f6c1e8f059d87f1c0732da26670542319fe8c9b9bd",
+      "assets/calculation-example.json": "d66bd786df913842b282dcf1ead390d995b4cefdbbbaea18e872b3604089f96b",
+      "assets/replay-guide.md": "fad6525466c84bbc0be3df3cb2e4513ce6c2adabd85a2b51e2bb428f2994c50b",
+      "references/playbook.md": "1d3af4fc4fa1b5a28aba658eb5d23b84fb09b4e9fbcd9ba7ec269b1ce3f9fbe0",
+      "references/research.md": "080261e11af4134c3a51cb0d9ea8431438c3972e36ee6d1264f733d2f8f1241e",
+      "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
+    },
+    "legends-simons": {
+      "README.md": "cd50689e5caa70b8c3625252c782ad2bb849a54dc95a03b02ec3f457d636b080",
+      "SKILL.md": "763a36ee645dd169ed6a3a8873e406a8a7a0c9bc32128463c94986cf58b24310",
+      "scripts/calculations.py": "1bca2bbec2f026a84e40f010f52e1e6f81b60d711a4ccda1e17a30eb0a56e3aa",
+      "scripts/evidence_snapshot.py": "6e09d96dfcb3df40155215f6c1e8f059d87f1c0732da26670542319fe8c9b9bd",
+      "assets/calculation-example.json": "f1b25aba10ea7af4eacb788b6b2dd8560cb3c26d9542217c14f147e1aa83bb2e",
+      "assets/replay-guide.md": "fc574b03b313237cf5ae78bcdec2d7a600bd6235dc5c9fb2fec6d3eb6f4518c4",
+      "references/playbook.md": "c680a78fb8b8e93f0e0c298c131084f90905b531e0b2df5b665ea839959fde2a",
+      "references/research.md": "24565fa660533719e0e872fa494d33ee10d506f64f2bd768c1b49771234f62ac",
+      "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
+    },
+    "legends-council": {
+      "SKILL.md": "d146fe6c9255efc4fc9cd71d405c009a932da375b6c61aa8b791cc315da24c08",
+      "references/market-data.md": "8919467920248e5b62f92a33061983a98a00c532e340dc1cb7e2fc9d71093c50"
+    },
+    "legends-execution": {
+      "SKILL.md": "06384c6be4b1419d32deff8be4e68b40bf564b860126df64d66221250227b585",
+      "assets/example-expired.json": "b92c2d865e6181804e23a390f10e3b53066ea8dfbae6dd54c55b3d75500a006c",
+      "references/ticket.md": "de89e93ae8694366cae27b06c9db76cf758f7a045118af0725e086fe94d6fd75"
+    }
+  }
+}

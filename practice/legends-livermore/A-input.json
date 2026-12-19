@@ -1,0 +1,32 @@
+{
+  "as_of": "2025-01-02T12:00:00+08:00",
+  "records": [
+    {
+      "id": "T1",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜事前箱體下界",
+      "unit": "虛構價格",
+      "value": 250,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "T2",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜事前箱體上界",
+      "unit": "虛構價格",
+      "value": 268,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "T3",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜首根已完成K線收市",
+      "unit": "虛構價格",
+      "value": 269,
+      "kind": "hypothetical"
+    }
+  ]
+}

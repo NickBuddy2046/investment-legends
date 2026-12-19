@@ -1,0 +1,6 @@
+{$LEGENDS_DOMAIN} {
+    request_body {
+        max_size 192KB
+    }
+    reverse_proxy relay:8765
+}

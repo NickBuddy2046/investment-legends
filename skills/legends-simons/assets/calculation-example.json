@@ -1,0 +1,12 @@
+{
+  "op": "cost_stress",
+  "args": {
+    "net_trades": [
+      90,
+      -60,
+      40,
+      -20
+    ],
+    "additional_cost_per_trade": 10
+  }
+}

@@ -1,0 +1,29 @@
+# One private instance per customer. Do not expose port 8765 to internet.
+services:
+  relay:
+    build: .
+    environment:
+      LEGENDS_SYMBOL: ${LEGENDS_SYMBOL:?set exact broker symbol}
+      LEGENDS_AI_TOKEN: ${LEGENDS_AI_TOKEN:?set separate strong token}
+      LEGENDS_RESEARCH_TOKEN: ${LEGENDS_RESEARCH_TOKEN:?set separate read-only token}
+      LEGENDS_DESK_TOKEN: ${LEGENDS_DESK_TOKEN:?set separate strong token}
+    volumes:
+      - relay-data:/data
+    restart: unless-stopped
+    # Only reachable by HTTPS proxy on the Compose network.
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      LEGENDS_DOMAIN: ${LEGENDS_DOMAIN:?set your DNS hostname}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./bridge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+volumes:
+  relay-data:
+  caddy-data:
+  caddy-config:

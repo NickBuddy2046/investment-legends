@@ -1,0 +1,8 @@
+test_decline_and_no_trade (__main__.GUIBridge.test_decline_and_no_trade) ... ok
+test_end_to_end_ui_preview_approve_receipt (__main__.GUIBridge.test_end_to_end_ui_preview_approve_receipt) ... ok
+test_real_account_switch_stops_sync (__main__.GUIBridge.test_real_account_switch_stops_sync) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.020s
+
+OK

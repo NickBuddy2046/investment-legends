@@ -1,0 +1,70 @@
+{
+  "version": "7.0-rc1",
+  "skills": {
+    "legends-buffett": {
+      "README.md": "f5f9d4348fd85a418d724ce55f124f0181cbb6f299cec7c0fe9240474adcf0ab",
+      "SKILL.md": "f5dd43181c9e370a4830a49a192050062a49244fa3e0f318a81ed30597888f55",
+      "scripts/calculations.py": "abefff2312bfa776d9aa8573a4fe9910c1ee295e6ce2ced9b08f65c6789a6637",
+      "scripts/evidence_snapshot.py": "6e09d96dfcb3df40155215f6c1e8f059d87f1c0732da26670542319fe8c9b9bd",
+      "scripts/market_client.py": "2dbe5dd01f3c4472385bef34b2352e0609d40e00959496b4133fe7e0f187fa04",
+      "assets/calculation-example.json": "a54366657accbc3e27b64d6684a0aa0cac45e8bd164fa8b759eaeb87e9ee087f",
+      "assets/replay-guide.md": "fa763e8c6e601570c11f4a71287700da482daee303deb03c3601530918f20e2c",
+      "references/market-bridge.md": "9be814290ea0a63a10d3931fe068abcc3ff5ed909fc4971af8c72f07d4d66010",
+      "references/playbook.md": "8959b0d3962faf9cc939cf4ba745a9b3ea160d285f39fdda9a3a386b14863daf",
+      "references/research.md": "da80b6e272cb58cc912402e84dd490d0b0bc70ebe00983e6108566b3441c3fc9",
+      "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
+    },
+    "legends-livermore": {
+      "README.md": "cd1387e2f243c8f82acf1af14cd2c6880da29286f7088ff5ed47f6c385654a5e",
+      "SKILL.md": "1edd1b62c36e73b55430e58a495a18b121f06151db05c5a41fad82ff0344bae1",
+      "scripts/calculations.py": "6cda5c62b8605b9bf959fdac61b2b2c05bbe676108dae7d479ca296bdce24d2c",
+      "scripts/evidence_snapshot.py": "6e09d96dfcb3df40155215f6c1e8f059d87f1c0732da26670542319fe8c9b9bd",
+      "scripts/market_client.py": "2dbe5dd01f3c4472385bef34b2352e0609d40e00959496b4133fe7e0f187fa04",
+      "assets/calculation-example.json": "8c6502db514d6a9c5a63b970c52e33afb3a4433b64bdbd834f627a8acbdad103",
+      "assets/replay-guide.md": "8cefdc5221f3c11d4abeb367e36549239b81cc04ad090426c1616a9bbe2ac613",
+      "references/market-bridge.md": "9be814290ea0a63a10d3931fe068abcc3ff5ed909fc4971af8c72f07d4d66010",
+      "references/playbook.md": "aa03c30eed7be85739670319d3b0636f5bbf67f1ece682ae217257f510dba561",
+      "references/research.md": "54d3649d7404df5efa5542c951a55559d689cd21aaa4755b832b1ce56ce12893",
+      "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
+    },
+    "legends-dalio": {
+      "README.md": "307ee2dc168c780fe87f61dee60758f845aaa5378a9008dbb05a6d165f0934ea",
+      "SKILL.md": "b20107c31ad23da892a7018ac42d46f81715038dbd6fad1516ee34d3f19eaa47",
+      "scripts/calculations.py": "46593e750a80c2add3c86f3e6f5ca8ed383bef5ac00eb16dfd997ebbbc058a07",
+      "scripts/evidence_snapshot.py": "6e09d96dfcb3df40155215f6c1e8f059d87f1c0732da26670542319fe8c9b9bd",
+      "scripts/market_client.py": "2dbe5dd01f3c4472385bef34b2352e0609d40e00959496b4133fe7e0f187fa04",
+      "assets/calculation-example.json": "d66bd786df913842b282dcf1ead390d995b4cefdbbbaea18e872b3604089f96b",
+      "assets/replay-guide.md": "fad6525466c84bbc0be3df3cb2e4513ce6c2adabd85a2b51e2bb428f2994c50b",
+      "references/market-bridge.md": "9be814290ea0a63a10d3931fe068abcc3ff5ed909fc4971af8c72f07d4d66010",
+      "references/playbook.md": "1d3af4fc4fa1b5a28aba658eb5d23b84fb09b4e9fbcd9ba7ec269b1ce3f9fbe0",
+      "references/research.md": "080261e11af4134c3a51cb0d9ea8431438c3972e36ee6d1264f733d2f8f1241e",
+      "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
+    },
+    "legends-simons": {
+      "README.md": "919cccf9dcbcfa9ad56f41f22d20af3985db95e7e7cd85d3819c8e39b8fb04c1",
+      "SKILL.md": "b07142131af333b9bf54ef3721eaca1fbbcaa5eb44526c8470240480cb265aa6",
+      "scripts/calculations.py": "1bca2bbec2f026a84e40f010f52e1e6f81b60d711a4ccda1e17a30eb0a56e3aa",
+      "scripts/evidence_snapshot.py": "6e09d96dfcb3df40155215f6c1e8f059d87f1c0732da26670542319fe8c9b9bd",
+      "scripts/market_client.py": "2dbe5dd01f3c4472385bef34b2352e0609d40e00959496b4133fe7e0f187fa04",
+      "assets/calculation-example.json": "f1b25aba10ea7af4eacb788b6b2dd8560cb3c26d9542217c14f147e1aa83bb2e",
+      "assets/replay-guide.md": "fc574b03b313237cf5ae78bcdec2d7a600bd6235dc5c9fb2fec6d3eb6f4518c4",
+      "references/market-bridge.md": "9be814290ea0a63a10d3931fe068abcc3ff5ed909fc4971af8c72f07d4d66010",
+      "references/playbook.md": "c680a78fb8b8e93f0e0c298c131084f90905b531e0b2df5b665ea839959fde2a",
+      "references/research.md": "24565fa660533719e0e872fa494d33ee10d506f64f2bd768c1b49771234f62ac",
+      "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
+    },
+    "legends-council": {
+      "SKILL.md": "a106175d3c941239ef90e6ed5e4d09adb5c89dd057c210d48ca41af99d9af100",
+      "scripts/bridge_client.py": "0b4bf225e2e07a4912914b9fabf4544b63d9d5a3477f534e7ed12cbf177d49d4",
+      "references/bridge.md": "f14b22166da21f92a0d66455138f09b63f33a8cfa63b50d5a334bf277b78de93",
+      "references/market-data.md": "3dce68700711867dafa148cd012499147c3b1d2155958ed6b0ed65461474fcfd"
+    },
+    "legends-execution": {
+      "SKILL.md": "2c2a1ac402667bb2ba1d61f06b521cf0667e88f66c2ccf0f0917d90796f6526f",
+      "scripts/bridge_client.py": "0b4bf225e2e07a4912914b9fabf4544b63d9d5a3477f534e7ed12cbf177d49d4",
+      "assets/example-expired.json": "b92c2d865e6181804e23a390f10e3b53066ea8dfbae6dd54c55b3d75500a006c",
+      "references/bridge.md": "f14b22166da21f92a0d66455138f09b63f33a8cfa63b50d5a334bf277b78de93",
+      "references/ticket.md": "de89e93ae8694366cae27b06c9db76cf758f7a045118af0725e086fe94d6fd75"
+    }
+  }
+}

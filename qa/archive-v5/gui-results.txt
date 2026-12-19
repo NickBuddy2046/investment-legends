@@ -1,0 +1,11 @@
+test_preview_requires_confirmation_and_cancel_no_send (__main__.GUISmoke.test_preview_requires_confirmation_and_cancel_no_send) ... ok
+test_ui_changed_ticket_no_send (__main__.GUISmoke.test_ui_changed_ticket_no_send) ... ok
+test_ui_real_account_no_preview (__main__.GUISmoke.test_ui_real_account_no_preview) ... ok
+test_ui_send_fake_broker (__main__.GUISmoke.test_ui_send_fake_broker) ... ok
+test_ui_snapshot_export (__main__.GUISmoke.test_ui_snapshot_export) ... ok
+test_window_layout_initial (__main__.GUISmoke.test_window_layout_initial) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.534s
+
+OK

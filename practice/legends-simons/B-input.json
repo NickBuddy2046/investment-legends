@@ -1,0 +1,50 @@
+{
+  "as_of": "2025-01-03T12:00:00+08:00",
+  "records": [
+    {
+      "id": "Q1",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜起始本金",
+      "unit": "USD（虛構）",
+      "value": 10000,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "Q2",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜淨利",
+      "unit": "USD（虛構）",
+      "value": 24000,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "Q3",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜最大金額 equity DD",
+      "unit": "USD（虛構）",
+      "value": 12000,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "Q4",
+      "observed_at": "2025-01-02T12:00:00+08:00",
+      "available_at": "2025-01-02T12:00:00+08:00",
+      "source": "虛構教學｜閉合往返交易數",
+      "unit": "筆",
+      "value": 2201,
+      "kind": "hypothetical"
+    },
+    {
+      "id": "Q5",
+      "observed_at": "2025-01-03T12:00:00+08:00",
+      "available_at": "2025-01-03T12:00:00+08:00",
+      "source": "虛構教學｜同一訓練區段曾選擇參數組合數",
+      "unit": "組",
+      "value": 260,
+      "kind": "hypothetical"
+    }
+  ]
+}
