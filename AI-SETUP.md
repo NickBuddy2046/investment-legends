@@ -1,0 +1,43 @@
+# 四大天王 Windows 本機 AI 自助安裝
+
+這是給本機 AI 工具的安裝步驟。只在用戶要求安裝時執行。目標是 v7.1 RC2 原版六個 Skills 及可選的 MT5 Trade Desk。已安裝 AI 主程式及券商 MT5 終端的用戶，直接將以下一段交給同機 AI 即可。
+
+> 請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
+
+## 先核對環境
+
+- 工具的終端須在用戶實際使用 MT5 的 Windows 帳戶內執行，能下載檔案、寫入自己的技能目錄、執行 Python 和開啟視窗。一般權限即可。先核實用戶主目錄和宿主技能路徑，避免安裝在臨時沙盒、WSL、容器、遠端 Zo 或其他電腦。只有雲端聊天或權限不足時，清楚說明限制，不要宣稱已安裝。
+- 使用原生 Windows x64 CPython 3.10 至 3.14，含 tkinter、venv 和 ensurepip。優先使用已安裝的相容 Python。可用 `py -0p` 或已知的本機 Python 路徑核對。檢查輸出必須是 win32、64 位、相容版本。不要使用 Microsoft Store 佔位執行檔。
+- 如完全沒有相容 Python 且用戶同意安裝用戶版，可使用 Windows 官方 WinGet 來源，執行 `winget install --exact --id Python.Python.3.13 --source winget --scope user --architecture x64 --silent --disable-interactivity`。安裝後重新找出 python.exe 並再核對。若需條款同意、企業批准或用戶操作，通知用戶處理，勿自行接受或繞過限制。[Python 官方下載](https://www.python.org/downloads/windows/)。
+- 只選自己正在使用的宿主。標準目錄對應 Codex CLI 或 IDE 用 `codex`、Claude Code 用 `claude`、Hermes 用 `hermes`、OpenClaw 用 `openclaw`。若使用已確認的自訂 Skills 目錄，改用 `--target generic --skills-dir "實際現有絕對路徑"`。若無法識別安裝位置，先查宿主設定，不要猜測或同時安裝到其他 AI。
+- OpenBot 工作區版用 `--target openbot --workspace "現有工作區根目錄絕對路徑"`。OpenBot CLI 用 `--target openbot`，此模式只提供便攜副本，啟動時需指定 `-s "$HOME/.investment-legends/skills"`。詳見[各平台安裝方式](https://github.com/NickBuddy2046/investment-legends/blob/v7.1-rc2/docs/PLATFORMS.md)。
+
+## 由 AI 執行安裝
+
+在本機 PowerShell 執行。將範例第一、二行換成核對過的直譯器和宿主參數。用戶只要研究功能時，用 `--skills-only` 取代 `--open`。若已有工作台開啟，不加 `--open`。若用戶明確要升級且舊版已停用，可附加 `--upgrade`，只處理完全符合原版的舊技能，保留備份。自訂檔案有衝突便停下，勿刪除或代改。
+
+```powershell
+$pythonExe = 'python.exe'
+$targetArgs = @('--target','hermes')
+$ErrorActionPreference = 'Stop'
+& $pythonExe -I -B -c "import sys,struct,tkinter,venv,ensurepip;print(sys.executable,sys.platform,sys.version,struct.calcsize('P')*8);sys.exit(0 if sys.platform=='win32' and struct.calcsize('P')==8 and (3,10)<=sys.version_info[:2]<=(3,14) else 1)"
+if ($LASTEXITCODE -ne 0) { throw 'Compatible Windows Python required' }
+$folder = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString('N')))
+$scriptFile = Join-Path $folder.FullName 'ai_setup.py'
+$source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/2d56079d4ca9ee4d9345baf216afb1be537f9f54/ai_setup.py'
+Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $scriptFile
+$hash = (Get-FileHash -LiteralPath $scriptFile -Algorithm SHA256).Hash
+if ($hash -ne 'C3D5C12318DD64433B1BA741377D1A49D89BC49A47204683C4FBD5BA99375095') { throw 'Wrong setup file. Stop.' }
+& $pythonExe -I -B $scriptFile @targetArgs --open
+if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
+```
+
+安裝器自行下載[原版 RC2 ZIP](https://github.com/NickBuddy2046/investment-legends/releases/download/v7.1-rc2/Investment-Legends-v7.1-RC2-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
+
+## 安裝結果
+
+1. 讀取 JSON。只有 `ok=true` 代表本次所選步驟完成。分別回報 `skills_verified`、`skill_folders`、`desk_dependencies_verified`、`desk_process` 與 `launcher`。程序啟動不代表 MT5 已連線。若失敗，列明 `phase`、錯誤及已完成部分，勿洩露敏感資料。
+2. 用宿主技能清單或實際讀取確認六個角色。若必須重開對話，請告知用戶開新對話後輸入「請實際讀取六個 legends 技能，列出名稱及用途，不建立工單」。只驗證了檔案時，將宿主載入標為待驗證。
+3. 告知用戶下次可開 `%LOCALAPPDATA%\InvestmentLegends\apps\v7.1-rc2\Connect-MT5-Windows.cmd`。首次請本人按[本機配對說明](https://github.com/NickBuddy2046/investment-legends/blob/v7.1-rc2/LINK-START.md)登入獨立 Demo、核對終端與風控、選本機自動配對。提醒用戶只有在配對完成後才另行要求查報價。
+4. 到這裏停止。測試候選版尚未通過券商實機驗收。AI 安裝期間不得讀取帳戶密碼、配對檔或本人確認碼，不得操控工作台、瀏覽器或 MT5，也不得改交易權限、開 LIVE、建立工單或送單。安裝後請將 AI 執行權限收窄至必要工具。
+

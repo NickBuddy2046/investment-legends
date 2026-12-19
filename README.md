@@ -1,5 +1,17 @@
 # Investment Legends 四大天王 · v7.1 RC2
 
+## 讓本機 AI 幫你安裝
+
+把以下整段貼給能在同一台 Windows 電腦執行指令的 AI。一般首次安裝免手動解壓、選數字或逐項按 Y。作業系統或 AI 平台仍可能要求授權。
+
+```text
+請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
+```
+
+[AI 安裝步驟](AI-SETUP.md) · 請先裝好你使用的 AI 和券商 MT5 桌面版。純網頁聊天無法直接安裝到你的電腦。只試分析時可要求「只安裝六個 Skills」。安裝完成後，Demo 登入、權限及配對由本人操作。
+
+## 手動安裝及說明
+
 [下載 Windows / AI 完整安裝包](https://github.com/NickBuddy2046/investment-legends/releases/download/v7.1-rc2/Investment-Legends-v7.1-RC2-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
 巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確提供交易參數時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
