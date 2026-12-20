@@ -62,6 +62,11 @@ class WorkUI(unittest.TestCase):
         from pathlib import Path
         from quick_mcp import ROLES
         p=self.panel('DEMO')
+        with patch.object(p.w,'clipboard_clear'),patch.object(p.w,'clipboard_append') as copied:
+            p.copy_channel()
+        self.assertIn('desk.py',copied.call_args.args[0])
+        self.assertIn('channel_assign',copied.call_args.args[0])
+        self.assertNotIn('$env:LOCALAPPDATA',copied.call_args.args[0])
         with patch.dict(os.environ,{'LOCALAPPDATA':str(self.dir)}),patch('quick_panel.messagebox.askokcancel',return_value=True):
             p.start(room=True,readonly=True)
             self.assertIsNotNone(p.gateway,p.status.get())
@@ -72,9 +77,10 @@ class WorkUI(unittest.TestCase):
                 return json.loads(r.stdout)
             mid=cmd('scan','BTC','DRILL_BUY','DEMO')['meeting']
             for role in ROLES:
-                self.assertEqual(cmd('vote',role,mid,'BITCOIN','WAIT','evidence '+role,'risk','gap')['received'],role)
+                self.assertEqual(cmd('brief',role,mid)['symbol'],'BITCOIN')
+                self.assertEqual(cmd('vote',role,mid,'WAIT','evidence '+role,'risk','gap')['received'],role)
             self.assertEqual(cmd('tally',mid)['status'],'EXAMPLE_ONLY')
-            self.assertEqual(cmd('prepare',mid,'BITCOIN','BUY','DEMO')['status'],'EXAMPLE_ONLY')
+            self.assertEqual(cmd('prepare',mid,'BUY','DEMO')['status'],'EXAMPLE_ONLY')
             p.w.after_cancel(p.timer)
             p.poll()
             self.assertIsNotNone(p.view,p.status.get())

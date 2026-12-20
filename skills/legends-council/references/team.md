@@ -4,7 +4,7 @@
 
 ## OpenBot 群組優先
 
-先看 [群組安裝指引](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc7/OPENBOT.md)。主持人用 legends-chair 工作流程。只在本人要求下派發任務。每次先用 list_channel_bots 取得完整名單，按四位全名唯一配對。每位獨立 start_task，記錄各自的 runId，再分別 wait_for_task。只看平台回執，成員、會議代號或任務不符就停。只支援 delegate_task 時按宿主工具結構一次指定一位，缺核對資料就標示未核實。群組不需要本機命令，也不能使用 MT5 或回傳確認連結。
+先看 [群組安裝指引](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/OPENBOT.md)。主持人用 legends-chair 工作流程。只在本人要求下派發任務。每次先用 list_channel_bots 取得完整名單，按四位全名唯一配對。每位獨立 start_task，記錄各自的 runId，再分別 wait_for_task。只看平台回執，成員、會議代號或任務不符就停。只支援 delegate_task 時按宿主工具結構一次指定一位，缺核對資料就標示未核實。群組不需要本機命令，也不能使用 MT5 或回傳確認連結。
 
 ## 可選的本機紀錄及核對工具
 

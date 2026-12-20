@@ -22,17 +22,24 @@ class DeskTest(unittest.TestCase):
         a=self.run_cmd('scan','BTC',goal,'DEMO')
         self.mid=a['meeting']
         self.assertNotIn('scan_id',a)
+        self.assertNotIn('asset',a)
+        self.assertEqual(a['symbol'],'BITCOIN')
+        self.assertRaises(TradeError,self.run_cmd,'vote','dalio',self.mid,'WAIT','evidence','cost','volume')
+        self.assertRaises(ValueError,desk.request,['vote','dalio',self.mid,'BTCUSD','WAIT','a','b','c'])
         for role in ROLES:
-            self.run_cmd('vote',role,self.mid,'BITCOIN',stance,'evidence '+role,'cost','volume')
+            data=self.run_cmd('brief',role,self.mid)
+            self.assertEqual(data['symbol'],a['symbol'])
+            self.assertEqual(data['m15'],a['m15'])
+            self.run_cmd('vote',role,self.mid,stance,'evidence '+role,'cost','volume')
         return self.run_cmd('tally',self.mid)
 
     def prepare(self):
-        return self.run_cmd('prepare',self.mid,'BITCOIN','BUY','DEMO')
+        return self.run_cmd('prepare',self.mid,'BUY','DEMO')
 
     def test_unanimous(self):
         self.assertEqual(self.meeting('PLAN','BUY')['preview_side'],'BUY')
-        self.assertRaises(TradeError,self.run_cmd,'prepare',self.mid,'BITCOIN','SELL','DEMO')
-        self.assertRaises(TradeError,self.run_cmd,'prepare',self.mid,'BITCOIN','BUY','LIVE')
+        self.assertRaises(TradeError,self.run_cmd,'prepare',self.mid,'SELL','DEMO')
+        self.assertRaises(TradeError,self.run_cmd,'prepare',self.mid,'BUY','LIVE')
         self.assertEqual(self.prepare()['status'],'LOCAL_PREVIEW_ONLY')
         self.assertRaises(TradeError,self.prepare)
         self.assertTrue(self.q.pending)

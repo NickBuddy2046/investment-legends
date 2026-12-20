@@ -1,4 +1,4 @@
-"""Run with LEGENDS_TEST_ZIP pointing to the published RC7 installer ZIP, no broker."""
+"""Run with LEGENDS_TEST_ZIP pointing to the published RC8 installer ZIP, no broker."""
 import io
 import json
 import os

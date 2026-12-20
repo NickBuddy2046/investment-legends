@@ -46,7 +46,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC7')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC8')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -80,7 +80,8 @@ class QuickPanel:
         if self.workspace:
             roomrow=ttk.Frame(f)
             roomrow.pack(fill='x',pady=(3,6))
-            ttk.Label(roomrow,text='OpenBot 交易室   /   四席分析＋兩位主管').pack(side='left')
+            ttk.Label(roomrow,text='OpenBot').pack(side='left')
+            ttk.Button(roomrow,text='複製交易室指令',command=self.copy_channel).pack(side='left',padx=6)
             self.linkroom=ttk.Button(roomrow,text='連接交易室 · 本人確認送出',command=lambda:self.start(room=True))
             self.linkroom.pack(side='right')
             if not self.live.get():
@@ -138,6 +139,22 @@ class QuickPanel:
         state='normal' if self.live_opt.get() and not self.gateway and not self.lost else 'disabled'
         self.enable.configure(state=state)
         if self.workspace: self.linkroom.configure(state=state)
+
+    def copy_channel(self):
+        try:
+            import sys
+            app=Path(__file__).resolve().parents[1]
+            data=(app/'openbot'/'CHANNEL.txt').read_text('utf-8')
+            def literal(path):
+                return "'"+str(path).replace("'","''")+"'"
+            parts=data.splitlines()
+            indices=[i for i,line in enumerate(parts) if line.startswith('& "')]
+            require(len(indices)==1 and (app/'mt5'/'desk.py').is_file(),'Missing room instructions')
+            parts[indices[0]]='& '+literal(sys.executable)+' -I -B '+literal(app/'mt5'/'desk.py')
+            self.w.clipboard_clear()
+            self.w.clipboard_append('\n'.join(parts))
+            self.status.set('已複製本機指令。只貼入私人交易室的頻道設定 → 指令。內容含本機路徑。')
+        except Exception as e: self.error(e)
 
     def copy_snapshot(self):
         try:

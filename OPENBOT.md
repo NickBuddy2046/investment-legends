@@ -1,13 +1,13 @@
-# 四大天王 ｜ OpenBot.run 同機交易室 · RC7
+# 四大天王 ｜ OpenBot.run 同機交易室 · RC8
 
 Windows 電腦同時執行 OpenBot.run 桌面版及 MT5。用戶在「四大天王 AI 交易室」只需標記首席投資官。每次開工作站須由本人選好帳戶及合約。機器人不能啟用或送單。
 
 ## 首次安裝
 
 1. [安裝或升級工作站](AI-SETUP.md) 後，打開 MT5-Workspace-Windows.cmd。六個本機技能和 OpenBot 頻道指引分別管理。
-2. 打開 OpenBot 市場 → 技能，在搜尋欄貼 [RC7 專用目錄](https://github.com/NickBuddy2046/investment-legends/tree/classroom-v7.4-rc7/openbot)。按下表每份只分配給相應助手。保留用戶原有自訂內容。市場匯入不代表平台已審核。
-3. 建立頻道「四大天王 AI 交易室」，只加入六位，皇冠設首席投資官為負責人。將 [CHANNEL.txt](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc7/openbot/CHANNEL.txt) 全文貼到頻道設定 → 指令。既有六人 RC6 頻道須更新兩位主管描述及頻道指令。角色分工見下表。這條路線不用設定 HTTPS、外網轉發或手貼密鑰。
-4. 確認本機可用 py -3、已安裝工作站，六位都能執行指定本機指令及 channel_assign、channel_result。只使用本人信任的本機 Windows 環境，勿開放電腦遙控權限給其他人。
+2. 打開 OpenBot 市場 → 技能，在搜尋欄貼 [RC8 專用目錄](https://github.com/NickBuddy2046/investment-legends/tree/classroom-v7.4-rc8/openbot)。按下表每份只分配給相應助手。保留用戶原有自訂內容。市場匯入不代表平台已審核。
+3. 建立頻道「四大天王 AI 交易室」，只加入六位，皇冠設首席投資官為負責人。先在工作站連線後按「複製交易室指令」，將剪貼簿內容貼進頻道設定 → 指令。它包含本機絕對路徑，只貼進自己信任的私人頻道。亦可將 [CHANNEL.txt](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc8/openbot/CHANNEL.txt) 全文貼到頻道設定 → 指令。既有六人 RC6 或 RC7 頻道須更新兩位主管描述及頻道指令。角色分工見下表。這條路線不用設定 HTTPS、外網轉發或手貼密鑰。
+4. 確認本機已安裝工作站，六位都能執行指定本機指令及 channel_assign、channel_result。只使用本人信任的本機 Windows 環境，勿開放電腦遙控權限給其他人。
 
 | OpenBot 助手 | 資料夾 | 工作 |
 | --- | --- | --- |

@@ -143,7 +143,7 @@ class Gateway:
         reply=dict(jsonrpc='2.0',id=data['id'])
         if method=='initialize':
             result=dict(protocolVersion=VERSION,capabilities=dict(tools=dict(listChanged=False)),
-                        serverInfo=dict(name='investment-legends',version='7.4.0-rc7'))
+                        serverInfo=dict(name='investment-legends',version='7.4.0-rc8'))
         elif method=='ping':
             result={}
         elif method=='tools/list':

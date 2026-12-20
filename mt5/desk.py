@@ -12,13 +12,15 @@ def request(argv):
     match argv:
         case ['scan',asset,goal,mode]:
             return 'cio','room_scan',dict(asset=asset,goal=goal.upper(),mode=mode.upper())
-        case ['vote',role,mid,symbol,stance,evidence,risk,unknown] if role in ROLES:
-            return role,'legends_vote',dict(meeting=mid,symbol=symbol,stance=stance.upper(),
+        case ['brief',role,mid] if role in ROLES:
+            return role,'room_brief',dict(meeting=mid)
+        case ['vote',role,mid,stance,evidence,risk,unknown] if role in ROLES:
+            return role,'room_vote',dict(meeting=mid,stance=stance.upper(),
                                              evidence=evidence,risk=risk,unknown=unknown)
         case ['tally',mid]:
             return 'cio','room_tally',dict(meeting=mid)
-        case ['prepare',mid,symbol,side,mode]:
-            return 'trader','room_prepare',dict(meeting=mid,symbol=symbol,side=side.upper(),mode=mode.upper())
+        case ['prepare',mid,side,mode]:
+            return 'trader','room_prepare',dict(meeting=mid,side=side.upper(),mode=mode.upper())
         case _:
             raise ValueError('Wrong command')
 
