@@ -1,8 +1,10 @@
-# Investment Legends 四大天王 · v7.2 RC1
+# Investment Legends 四大天王 · v7.3 RC1
+
+**[v7.3 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/main/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
 ## OpenBot 群組 · 用返你已有嘅四位 Bot
 
-[安裝步驟及點名測試](OPENBOT.md) · [下載五份群組技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.2-RC1-OpenBot.zip) · [Hermes profiles 及本機核對](skills/legends-council/references/team.md)
+[安裝步驟及點名測試](OPENBOT.md) · [下載五份群組技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.3-RC1-OpenBot.zip) · [Hermes profiles 及本機核對](skills/legends-council/references/team.md)
 
 先在群組只 @ 主持人，按成員名單派發獨立任務。無須更改人設或交易設定。群組只作研究。單一 AI 可以繼續用下方本機版。
 
@@ -22,7 +24,7 @@
 
 ## 手動安裝及說明
 
-[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.2-RC1-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
+[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.3-RC1-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
 巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確指定交易方向、商品和參數或授權試算時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
 

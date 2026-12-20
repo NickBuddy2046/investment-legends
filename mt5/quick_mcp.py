@@ -1,0 +1,137 @@
+"""Loopback, stateless MCP subset. The only actions are scan and request preview."""
+import json
+import re
+import secrets
+import threading
+from trade_core import TradeError, require, no_duplicates
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"skills"/"legends-execution"/"scripts"))
+import local_pair
+
+PORT=18767
+HOST='127.0.0.1:'+str(PORT)
+URL='http://'+HOST+'/mcp'
+VERSION='2025-11-25'
+
+
+def credential(rotate=False):
+    path=local_pair.record().with_name('quick-preview.dpapi')
+    require(not path.is_symlink(),'Invalid local path')
+    if rotate:
+        path.unlink(missing_ok=True)
+    if not path.exists():
+        path.parent.mkdir(parents=True,exist_ok=True)
+        data=local_pair.protect(secrets.token_urlsafe(32).encode('ascii'))
+        with path.open('xb') as f:
+            f.write(data)
+    require(path.stat().st_size<=8192,'Bad local file')
+    key=local_pair.protect(path.read_bytes(),decrypt=True).decode('ascii')
+    require(re.fullmatch('[A-Za-z0-9_-]{43}',key),'Bad local key')
+    return key
+
+
+def tool(name,description,props,read):
+    return dict(name=name,description=description,
+                inputSchema=dict(type='object',properties=props,additionalProperties=False,
+                                 required=[k for k in props if k!='atr']),
+                annotations=dict(readOnlyHint=read,destructiveHint=False,openWorldHint=False))
+
+
+TOOLS=[tool('legends_scan','Check the locally authorized broker symbol and current M15 market. No order.',
+            dict(asset=dict(type='string',minLength=1,maxLength=40)),True),
+       tool('legends_preview','Display a local Windows proposal for human review. No approval or order. Use only on request.',
+            dict(mode=dict(type='string',enum=['DEMO','LIVE']),scan_id=dict(type='string',minLength=24,maxLength=24),symbol=dict(type='string',minLength=1,maxLength=40),
+                 side=dict(type='string',enum=['BUY','SELL']),method=dict(type='string',enum=['swing','atr']),
+                 rr=dict(type='number',exclusiveMinimum=0,maximum=100),risk_share=dict(type='number',exclusiveMinimum=0,maximum=1),
+                 atr=dict(type='number',exclusiveMinimum=0,maximum=20)),False)]
+
+
+def encode(data):
+    return json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(',',':'))
+
+
+class Gateway:
+    def __init__(self,quick,token):
+        self.quick=quick
+        self.token=token
+        self.lock=threading.Lock()
+        self.enabled=True
+
+    def call(self,name,args):
+        spec=next((t['inputSchema'] for t in TOOLS if t['name']==name),None)
+        require(spec and type(args) is dict and set(spec['required'])<=set(args)<=set(spec['properties']),'Invalid tool or arguments')
+        for k,v in args.items():
+            field=spec['properties'][k]
+            if field['type']=='string':
+                require(type(v) is str and field.get('minLength',1)<=len(v)<=field.get('maxLength',40)
+                        and v in field.get('enum',[v]),'Invalid input')
+            else:
+                require(type(v) in (int,float) and 0<v<=field['maximum'],'Invalid size or multiple')
+        with self.lock:
+            require(self.enabled,'Offline')
+            if name=='legends_scan':
+                return self.quick.scan(**args)
+            return self.quick.propose(**args)
+
+    def rpc(self,data):
+        require(type(data) is dict and data.get('jsonrpc')=='2.0' and type(data.get('method')) is str,'Bad request')
+        method=data['method']
+        if 'id' not in data:
+            require(method.startswith('notifications/'),'Missing request ID')
+            return None
+        require(type(data['id']) in (str,int),'Invalid request ID')
+        reply=dict(jsonrpc='2.0',id=data['id'])
+        if method=='initialize':
+            result=dict(protocolVersion=VERSION,capabilities=dict(tools=dict(listChanged=False)),
+                        serverInfo=dict(name='investment-legends',version='7.3.0-rc1'))
+        elif method=='ping':
+            result={}
+        elif method=='tools/list':
+            result=dict(tools=TOOLS)
+        elif method=='tools/call':
+            params=data.get('params')
+            try:
+                require(type(params) is dict,'Bad request')
+                value=self.call(params.get('name'),params.get('arguments'))
+                result=dict(content=[dict(type='text',text=encode(value))],isError=False)
+            except Exception as e:
+                # Give an actionable reason without returning account IDs or balances.
+                msg='Check the local preview, symbol authorization and limits.'
+                if isinstance(e,TradeError):
+                    for marker,hint in (('Stale or future tick','Stale MT5 tick. Check market hours and the terminal clock.'),
+                                        ('M15','Missing or expired closed M15 bars.'),
+                                        ('點差','Spread above limit.'),('未獲本機授權','Asset is not locally selected.'),
+                                        ('已有待核對','An existing preview needs local review.'),
+                                        ('Minimum lot','Minimum lot above the configured budget or cap.'),
+                                        ('換線','New M15 bar. Analysis expired.')):
+                        if marker in str(e):
+                            msg=hint
+                            break
+                result=dict(content=[dict(type='text',text='BLOCKED. '+msg+' Do not retry automatically.')],isError=True)
+        else:
+            return dict(reply,error=dict(code=-32601,message='Method not found'))
+        return dict(reply,result=result)
+
+    def __call__(self,e,start):
+        def reply(status,raw=b''):
+            start(status,[('Content-Type','application/json'),('Content-Length',str(len(raw))),('Cache-Control','no-store')])
+            return [raw]
+        auth=e.get('HTTP_AUTHORIZATION','')
+        if (not self.enabled or e.get('REMOTE_ADDR')!='127.0.0.1' or e.get('HTTP_HOST')!=HOST
+                or e.get('PATH_INFO')!='/mcp' or e.get('QUERY_STRING') or 'HTTP_ORIGIN' in e
+                or any(k.startswith(('HTTP_FORWARDED','HTTP_X_FORWARDED','HTTP_SEC_FETCH')) for k in e)
+                or not auth.isascii() or not secrets.compare_digest(auth,'Bearer '+self.token)):
+            return reply('403 Forbidden')
+        if e.get('REQUEST_METHOD')!='POST':
+            return reply('405 Method Not Allowed')
+        try:
+            require(e.get('CONTENT_TYPE','').split(';')[0].strip()=='application/json','JSON required')
+            count=int(e.get('CONTENT_LENGTH','0'))
+            require(0<count<=8192,'Invalid body')
+            data=json.loads(e['wsgi.input'].read(count).decode('utf8'),object_pairs_hook=no_duplicates)
+            result=self.rpc(data)
+            return reply('202 Accepted') if result is None else reply('200 OK',encode(result).encode())
+        except Exception:
+            return reply('400 Bad Request')
+

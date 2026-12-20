@@ -16,7 +16,7 @@ STATE_DIR=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'InvestmentLegen
 class Desk:
     def __init__(self,root,api):
         self.root=root; self.api=api; self.p=None; self.conn_path=None; self.journal=Journal(STATE_DIR/'demo-attempts.sqlite3'); self.bridge_cache=ReceiptCache(STATE_DIR/'bridge-receipts.sqlite3'); self.bridge=BridgePanel(self,self.bridge_cache,STATE_DIR/'relay')
-        root.title('Investment Legends v7.2 RC1 | MT5 Trade Desk')
+        root.title('Investment Legends v7.3 RC1 | MT5 Trade Desk')
         root.geometry('1050x790'); root.minsize(870,650)
         outer=ttk.Frame(root,padding=14); outer.pack(fill='both',expand=True)
         ttk.Label(outer,text='MT5 Trade Desk · 對話確認連結 / 本機 Demo',font=('Segoe UI',17,'bold')).pack(anchor='w')
@@ -30,6 +30,7 @@ class Desk:
         info_row=ttk.Frame(outer); info_row.pack(fill='x',pady=(5,5))
         ttk.Label(info_row,textvariable=self.account,wraplength=490).pack(side='left',fill='x',expand=True)
         self.link=None
+        ttk.Button(info_row,text='快速交易 · 掃描合約',command=self.open_quick).pack(side='right',padx=3)
         ttk.Button(info_row,text='對話確認連結 · Demo / LIVE',command=self.open_link).pack(side='right',padx=4)
         ttk.Button(info_row,text='舊版 Demo 配對',command=self.bridge.open).pack(side='right')
         split=ttk.Panedwindow(outer,orient='horizontal'); split.pack(fill='both',expand=True,pady=(3,5))
@@ -60,6 +61,15 @@ class Desk:
         ttk.Button(pframe,text='人工核對後解除未確認狀態',command=self.reconcile).pack(fill='x',pady=(4,0))
         ttk.Label(outer,text='止損估算不等於最大可能損失；成交價、滑點、跳空及成本可能超出估算。不可自動重送。',wraplength=960).pack(anchor='w',pady=(3,0))
         root.protocol('WM_DELETE_WINDOW',self.close)
+    def open_quick(self):
+        try:
+            from quick_panel import QuickPanel
+            require(not self.link and not self.bridge.running and not self.bridge.busy,'請先停止其他配對')
+            self.ensure_connection()
+            self.invalidate()
+            panel=QuickPanel(self)
+            self.root.wait_window(panel.w)
+        except Exception as e: self.error(e)
     def open_link(self):
         try:
             from link_panel import Panel

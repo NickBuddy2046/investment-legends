@@ -1,8 +1,10 @@
 # 四大天王 Windows 本機 AI 自助安裝
 
-**先分辨宿主。** 如目標是 PeerFrame OpenBot 群組內現有的四位 Bot，先按 [群組安裝及點名](https://github.com/NickBuddy2046/investment-legends/blob/main/OPENBOT.md) 操作。只需群組研究時到此停止。下方的 OpenBot CLI 和工作區選項不會修改群組成員、指派或驗證伺服器技能。若另有要求安裝 MT5，才在私人本機環境繼續。
+**[v7.3 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/main/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
-這是給本機 AI 工具的安裝步驟。只在用戶要求安裝時執行。目標是 v7.2 RC1 原版六個 Skills 及可選的 MT5 Trade Desk。已安裝 AI 主程式及券商 MT5 終端的用戶，直接將以下一段交給同機 AI 即可。
+**先分辨宿主。** 如目標是 PeerFrame OpenBot 群組內現有的四位 Bot，先按 [群組安裝及點名](https://github.com/NickBuddy2046/investment-legends/blob/main/OPENBOT.md) 操作。只需群組研究時到此停止。用戶要求快速交易時，在 MT5 電腦以 --target openbot 安裝便攜技能及工作台，再按 QUICK.md 由本人設定插件。禁止代替本人確認或查看密鑰。下方的 OpenBot CLI 和工作區選項不會修改群組成員、指派或驗證伺服器技能。若另有要求安裝 MT5，才在私人本機環境繼續。
+
+這是給本機 AI 工具的安裝步驟。只在用戶要求安裝時執行。目標是 v7.3 RC1 原版六個 Skills 及可選的 MT5 Trade Desk。已安裝 AI 主程式及券商 MT5 終端的用戶，直接將以下一段交給同機 AI 即可。
 
 > 請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
 
@@ -29,17 +31,17 @@ $scriptFile = Join-Path $folder.FullName 'ai_setup.py'
 $source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/ai_setup.py'
 Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $scriptFile
 $hash = (Get-FileHash -LiteralPath $scriptFile -Algorithm SHA256).Hash
-if ($hash -ne '61DC76A5FE3E57F61C3E4F81E0F3BCE8ACC6A426DACFF465BF78166B0FC673E9') { throw 'Wrong setup file. Stop.' }
+if ($hash -ne 'B2921DBB2FC5F82AA68927FC4E588FEB3701B72D0116AB146D2272FF210A1C1A') { throw 'Wrong setup file. Stop.' }
 & $pythonExe -I -B $scriptFile @targetArgs --open
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```
 
-安裝器自行下載[RC1 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.2-RC1-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
+安裝器自行下載[RC1 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.3-RC1-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
 
 ## 安裝結果
 
 1. 讀取 JSON。只有 `ok=true` 代表本次所選步驟完成。分別回報 `skills_verified`、`skill_folders`、`desk_dependencies_verified`、`desk_process` 與 `launcher`。程序啟動不代表 MT5 已連線。若失敗，列明 `phase`、錯誤及已完成部分，勿洩露敏感資料。
 2. 用宿主技能清單或實際讀取確認六個角色。若必須重開對話，請告知用戶開新對話後輸入「請實際讀取六個 legends 技能，列出名稱及用途，不建立工單」。只驗證了檔案時，將宿主載入標為待驗證。
-3. 告知用戶下次可開 `%LOCALAPPDATA%\InvestmentLegends\apps\v7.2-rc1\Connect-MT5-Windows.cmd`。首次請本人按[本機配對說明](https://github.com/NickBuddy2046/investment-legends/blob/main/LINK-START.md)登入獨立 Demo、核對終端與風控、選本機自動配對。要用四大天王自動計算時，在配對前由用戶勾選「四大天王試算」。[操作與報價診斷](https://github.com/NickBuddy2046/investment-legends/blob/main/COUNCIL.md)。提醒用戶只有在配對完成後才另行要求查報價。
+3. 告知用戶下次可開 `%LOCALAPPDATA%\InvestmentLegends\apps\v7.3-rc1\Connect-MT5-Windows.cmd`。首次請本人按[本機配對說明](https://github.com/NickBuddy2046/investment-legends/blob/main/LINK-START.md)登入獨立 Demo、核對終端與風控、選本機自動配對。要用四大天王自動計算時，在配對前由用戶勾選「四大天王試算」。[操作與報價診斷](https://github.com/NickBuddy2046/investment-legends/blob/main/COUNCIL.md)。提醒用戶只有在配對完成後才另行要求查報價。
 4. 到這裏停止。測試候選版尚未通過券商實機驗收。AI 安裝期間不得讀取帳戶密碼、配對檔或本人確認碼，不得操控工作台、瀏覽器或 MT5，也不得改交易權限、開 LIVE、建立工單或送單。安裝後請將 AI 執行權限收窄至必要工具。
 

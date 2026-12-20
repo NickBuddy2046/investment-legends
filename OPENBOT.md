@@ -1,8 +1,10 @@
-# 四大天王 · OpenBot 群組測試版 v7.2 RC1
+# 四大天王 · OpenBot 群組測試版 v7.3 RC1
+
+**[v7.3 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/main/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
 已經有四位 Bot，就保留佢哋嘅名字、記憶同原有設定。指定一位常用助手做主持人。全程可先用虛構資料，毋須 MT5、固定網址、Python 或交易密碼。
 
-**[下載群組包 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.2-RC1-OpenBot.zip)**　·　[只取通訊測試指令](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/openbot/01-CHECK.txt)
+**[下載群組包 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.3-RC1-OpenBot.zip)**　·　[只取通訊測試指令](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/openbot/01-CHECK.txt)
 
 ## 1　先確認主持人叫得到四位
 
@@ -46,6 +48,6 @@
 
 ## 如何銜接本機 MT5
 
-群組沒有交易權。勿貼帳戶、餘額、完整 inspect、配對資料或確認連結。若已在自己 Windows 工作台配對 Demo 並啟用四大天王試算，另開同機私人對話說「Demo 買 BTC，按已授權設定試算 SL、TP、手數，等我確認」。往來資料不會自動跨對話傳送。試算使用工作台規則及新報價，四位的回覆無法代你批准。只測群組就停在第 3 步。
+以下為沒有啟用快速交易插件的做法。群組沒有交易權。勿貼帳戶、餘額、完整 inspect、配對資料或確認連結。若已在自己 Windows 工作台配對 Demo 並啟用四大天王試算，另開同機私人對話說「Demo 買 BTC，按已授權設定試算 SL、TP、手數，等我確認」。往來資料不會自動跨對話傳送。試算使用工作台規則及新報價，四位的回覆無法代你批准。只測群組就停在第 3 步。
 
 依據 PeerFrame 的 [頻道說明](https://peerframe.github.io/openbot-website/zh-cn/manual/channels/)、[技能管理](https://peerframe.github.io/openbot-website/zh-cn/manual/bots/) 及 [委派規格](https://github.com/Peerframe/openbot/blob/4289027cfa24d812f8977ca7a16b18e7ae4dbe55/docs/ASYNC_COLLABORATION.zh-CN.md)。其他同名產品或版本須以實際工具為準。

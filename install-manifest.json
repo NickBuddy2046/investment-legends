@@ -1,5 +1,5 @@
 {
-  "version": "7.2-rc1",
+  "version": "7.3-rc1",
   "skills": {
     "legends-buffett": {
       "README.md": "b04439181ca9f4e5bc0b60aa50b3cb7f7ccb29bb45b90755fc33de1efe02dfe4",
@@ -54,7 +54,7 @@
       "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
     },
     "legends-council": {
-      "SKILL.md": "68d5be5fd4928423888de90618e4082dee5ec60797c82ca119296ad0bc92c270",
+      "SKILL.md": "9bc86c356f0d3a543354b1a91c16d2a066f7f38717e6cd03beb97eb47da34e6a",
       "references/bridge.md": "c5810f8ed406e11a8301411da84b02605f593d24e20c277b3f2a04f995c3ca1e",
       "references/market-data.md": "3dce68700711867dafa148cd012499147c3b1d2155958ed6b0ed65461474fcfd",
       "references/team.md": "a95967b4ba50a18af14ed15881966d071da240ca342cb2af5a19e0eca3b72e47",
@@ -62,14 +62,15 @@
       "scripts/team.py": "ce5f78a648b2bfb5278c176cf898d2e23c61e6422442c9a26eeccc5930b6c702"
     },
     "legends-execution": {
-      "SKILL.md": "a2437c7f12c6f06fd3e1734406e7e48fd12e6ff5d2e24a87eeba8946b86d6600",
+      "SKILL.md": "3a6a3735dffee7dea875b7f28b3957c8d5f88d5359de89d7c1f8f9b5eaf0fc1d",
       "assets/example-expired.json": "b92c2d865e6181804e23a390f10e3b53066ea8dfbae6dd54c55b3d75500a006c",
       "references/bridge.md": "c5810f8ed406e11a8301411da84b02605f593d24e20c277b3f2a04f995c3ca1e",
       "references/link.md": "5f2997a27e022f7c02df5533dc261e918bb2ec4c2668f2932b4b43e4f1276643",
       "references/ticket.md": "de89e93ae8694366cae27b06c9db76cf758f7a045118af0725e086fe94d6fd75",
       "scripts/bridge_client.py": "6005c6f4df645491cc8c74a31cac4b9bb52658a300d26969c8613dbed01c1696",
       "scripts/link_client.py": "4893c33134157ba98972fe4c976acf70a95c7bf02f4d1c4b224c8aa4a976a0ae",
-      "scripts/local_pair.py": "22d77c8ee3deeb63cbbe6365136a3be33622594b013262e56d4d77c0179027c3"
+      "scripts/local_pair.py": "22d77c8ee3deeb63cbbe6365136a3be33622594b013262e56d4d77c0179027c3",
+      "scripts/quick_client.py": "3186993817bea72245e3c1108e42909cbd156402346e384376d27cc28a8aeb20"
     }
   }
 }

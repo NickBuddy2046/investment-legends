@@ -1,4 +1,4 @@
-"""Non-interactive Windows setup for the immutable v7.2 RC1 release.
+"""Non-interactive Windows setup for the immutable v7.3 RC1 release.
 Run from an ordinary, non-elevated user's native Windows Python with -I -B.
 No broker login, account inspection, permission changes, pairing or trading.
 """
@@ -18,11 +18,11 @@ import time
 import urllib.request
 import zipfile
 
-TAG = 'v7.2-rc1'
-ASSET = 'Investment-Legends-v7.2-RC1-One-Click-Installer.zip'
+TAG = 'v7.3-rc1'
+ASSET = 'Investment-Legends-v7.3-RC1-One-Click-Installer.zip'
 URL = f'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/{ASSET}'
-DIGEST = 'b15bf8441ebcbc8ab20902e848201fa6e9f7dbe053a60cc258555a5e90d49e30'
-SIZE = 579838
+DIGEST = 'aa9925b7b921105cf52ed7eebe7e9eb3409b4d6ebfdec216da39b0acc1e4906c'
+SIZE = 605573
 HOSTS = ('codex', 'claude', 'hermes', 'openclaw')
 CHECK = """import tkinter, MetaTrader5, waitress
 from importlib.metadata import version
