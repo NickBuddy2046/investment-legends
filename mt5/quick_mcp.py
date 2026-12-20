@@ -11,6 +11,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"skills"/"legends-execution"/"scripts"))
 import local_pair
 
+TEAM=ROLES+('trader',)
+IDENTITIES=('cio',)+TEAM
 PORT=18767
 HOST='127.0.0.1:'+str(PORT)
 URL='http://'+HOST+'/mcp'
@@ -18,7 +20,7 @@ VERSION='2025-11-25'
 
 
 def credential(rotate=False,role=None):
-    require(role is None or role in ROLES,'Invalid seat')
+    require(role is None or role in IDENTITIES,'Invalid seat')
     name='quick-preview' if role is None else 'seat-'+role
     path=local_pair.record().with_name(name+'.dpapi')
     require(not path.is_symlink(),'Invalid local path')
@@ -62,6 +64,10 @@ STRICT=[tool('legends_scan','Begin a NEW four-seat meeting. Replaces the previou
              dict(meeting=MEETING),False),TOOLS[1]]
 
 
+PREPARE=tool('legends_prepare','Chief trader only. Verify one completed meeting and open a local preview. No execution.',
+             dict(meeting=MEETING,**{k:v for k,v in TOOLS[1]['inputSchema']['properties'].items() if k!='scan_id'}),False)
+
+
 def encode(data):
     return json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(',',':'))
 
@@ -69,7 +75,7 @@ def encode(data):
 class Gateway:
     def __init__(self,quick,token,seats=None):
         if seats is not None:
-            require(set(seats)==set(ROLES) and len({token,*seats.values()})==5 and
+            require(set(seats) in (set(ROLES),set(TEAM)) and len({token,*seats.values()})==1+len(seats) and
                     all(re.fullmatch('[A-Za-z0-9_-]{43}',s) for s in (token,*seats.values())),
                     'Invalid seat credentials')
         self.seats=dict(seats or {})
@@ -83,6 +89,9 @@ class Gateway:
         self.problem=None
 
     def tools(self,role):
+        if 'trader' in self.seats:
+            if role is None: return STRICT[:2]
+            if role=='trader': return [PREPARE]
         if role is None:
             return STRICT if self.ballot else TOOLS
         return [VOTE] if role in self.seats else []
@@ -100,7 +109,7 @@ class Gateway:
         with self.lock:
             require(self.enabled,'Offline')
             if self.ballot:
-                if role is not None:
+                if role in ROLES:
                     return self.ballot.vote(role,**args)
                 if name=='legends_scan':
                     return self.ballot.start(**args)
@@ -108,7 +117,14 @@ class Gateway:
                     result=self.ballot.tally(**args)
                     if result['status']!='INCOMPLETE':
                         self.quick.record('VOTE '+result['status'])
+                    if 'trader' in self.seats:
+                        result.pop('scan_id',None)
+                        result['meeting']=args['meeting']
                     return result
+                if role=='trader':
+                    args=args.copy()
+                    self.ballot.check(args.pop('meeting'))
+                    args['scan_id']=self.ballot.final_id
                 self.ballot.permit(args)
             if name=='legends_scan':
                 return self.quick.scan(**args)
@@ -124,7 +140,7 @@ class Gateway:
         reply=dict(jsonrpc='2.0',id=data['id'])
         if method=='initialize':
             result=dict(protocolVersion=VERSION,capabilities=dict(tools=dict(listChanged=False)),
-                        serverInfo=dict(name='investment-legends',version='7.4.0-rc5'))
+                        serverInfo=dict(name='investment-legends',version='7.4.0-rc6'))
         elif method=='ping':
             result={}
         elif method=='tools/list':
@@ -149,7 +165,7 @@ class Gateway:
                             msg=hint
                             break
                 code=issue(e)
-                if role is None:
+                if role in (None,'trader'):
                     self.problem=code
                 else:
                     code,msg='V01','Check role, meeting, fields and prior submission.'

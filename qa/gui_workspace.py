@@ -57,6 +57,30 @@ class WorkUI(unittest.TestCase):
         self.assertIsNone(p.view)
         self.assertFalse(self.api.sent)
 
+    def test_six_roles(self):
+        from quick_mcp import IDENTITIES, ROLES
+        p=self.panel('DEMO')
+        self.assertTrue(p.strict.get())
+        p.plugin.set(True)
+        with patch('quick_panel.credential',side_effect=lambda role: str(IDENTITIES.index(role))*43), \
+             patch('waitress.create_server'), patch('quick_panel.simpledialog.askstring',return_value='DEMO 123456'):
+            p.start()
+        g=p.gateway
+        self.assertIsNotNone(g,p.status.get())
+        self.assertTrue(all(b.instate(['disabled']) for b in p.manual_buttons))
+        mid=g.call('legends_scan',dict(asset='BTC'))['meeting']
+        for r in ROLES:
+            g.call('legends_vote',dict(meeting=mid,symbol='BITCOIN',stance='BUY',evidence='case '+r,
+                                         risk='spread',unknown='data'),r)
+        g.call('legends_tally',dict(meeting=mid))
+        g.call('legends_prepare',dict(meeting=mid,symbol='BITCOIN',mode='DEMO',side='BUY',method='swing',
+                                      risk_share=.5,rr=2),'trader')
+        p.w.after_cancel(p.timer)
+        p.poll()
+        self.assertIsNotNone(p.view,p.status.get())
+        self.assertGreater(p.view.ticket['volume'],0)
+        self.assertFalse(self.api.sent)
+
     def test_workspace_live(self):
         p=self.panel('LIVE')
         self.assertIn('真倉',p.badge.cget('text'))

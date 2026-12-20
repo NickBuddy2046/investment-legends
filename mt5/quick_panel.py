@@ -8,11 +8,10 @@ from trade_core import require
 from guidance import issue, explain, report
 from link_gateway import bind
 from quick_trade import Quick, discover
-from roundtable import ROLES
 from demo_feed import matches_profile
 import readiness
 import review_log
-from quick_mcp import Gateway, PORT, URL, credential
+from quick_mcp import Gateway, PORT, URL, credential, TEAM, IDENTITIES
 
 
 class QuickPanel:
@@ -45,7 +44,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC5')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC6')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -80,8 +79,8 @@ class QuickPanel:
         self.connect=ttk.Checkbutton(row,text='啟用本機 OpenBot MCP',variable=self.plugin)
         self.connect.pack(side='left')
         ttk.Button(row,text='插件設定',command=self.settings).pack(side='left',padx=6)
-        self.strict=tk.BooleanVar(value=self.classroom)
-        self.gate=ttk.Checkbutton(row,text='插件四席核票',variable=self.strict)
+        self.strict=tk.BooleanVar(value=True)
+        self.gate=ttk.Checkbutton(row,text='六人協作（需 MCP）',variable=self.strict)
         self.gate.pack(side='left')
         ttk.Button(row,text='席位密鑰',command=self.keys).pack(side='left',padx=3)
         self.enable=ttk.Button(row,text='啟用此合約',command=self.start)
@@ -158,10 +157,10 @@ class QuickPanel:
         if self.gateway:
             messagebox.showinfo('席位設定','請先結束配對，在私人畫面設定。',parent=self.w)
             return
-        role=simpledialog.askstring('選取研究席位','請先停止投影。每個 Bot 只配置自己的一份。輸入下列其中一個名稱\n'+'   /   '.join(ROLES),parent=self.w)
+        role=simpledialog.askstring('選取六人角色','請先停止投影。每個 Bot 只配置自己的一份。輸入下列其中一個名稱\n'+'   /   '.join(IDENTITIES),parent=self.w)
         if not role: return
         role=role.strip().lower()
-        if role not in ROLES:
+        if role not in IDENTITIES:
             messagebox.showwarning('未選席位','請核對英文名稱。',parent=self.w)
             return
         try:
@@ -194,8 +193,9 @@ class QuickPanel:
         messagebox.showinfo('排錯摘要已複製','只含版本、步驟及錯誤碼。請核對後才分享。\n'+data,parent=self.w)
 
     def settings(self):
+        if self.strict.get(): return self.keys()
         try:
-            if messagebox.askyesno('OpenBot 本機設定',URL+'\n只供同機 Server。只授權主持人查行情及請求預覽。\n在私人畫面顯示 Bearer token？只貼入插件密鑰欄，不要發到對話。',parent=self.w):
+            if messagebox.askyesno('OpenBot 本機設定',URL+'\n只供同機 Server。單人模式，可查行情及請求預覽。\n在私人畫面顯示 Bearer token？只貼入插件密鑰欄，不要發到對話。',parent=self.w):
                 simpledialog.askstring('只供本人複製','下方為插件專用 token。編輯此欄不會更改 token。',initialvalue=credential(),parent=self.w)
             elif not self.gateway and messagebox.askyesno('更換插件密鑰','更換後原有插件要重新安裝。確定更換？',parent=self.w):
                 credential(True)
@@ -259,7 +259,7 @@ class QuickPanel:
             notice='真倉交易將使用真實資金，有損失風險。' if self.live.get() else '核對帳戶及本次使用權限。'
             notice+=('\n准許同機插件讀取此合約行情及請求預覽。' if self.plugin.get() else '\n只在本機手動預覽。')
             strict=self.plugin.get() and self.strict.get()
-            notice+='\n核票開啟，須四席同向。手動預覽停用。' if strict else '\n未啟用四席核票。'
+            notice+='\n六人協作，四席同向後只准首席交易官請求預覽。手動預覽停用。' if strict else '\n未啟用四席核票。'
             notice+='\n最近 200 項研究文字與預覽保存在本機。請勿填寫私隱。'
             if self.classroom:
                 require(b.mode=='DEMO' and not self.live.get(),'教學模式只接受 Demo')
@@ -273,8 +273,9 @@ class QuickPanel:
             if answer is None: return
             if matches_profile(b,i): self.checking()
             q=Quick(self.desk.api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom)
-            seats={r:credential(role=r) for r in ROLES} if strict else None
-            g=Gateway(q,credential() if self.plugin.get() else '',seats)
+            seats={r:credential(role=r) for r in TEAM} if strict else None
+            token=credential(role='cio') if strict else (credential() if self.plugin.get() else '')
+            g=Gateway(q,token,seats)
             if self.workspace:
                 self.desk.api.enable(b,i.name,answer,self.live_opt.get())
             if self.plugin.get():
@@ -374,6 +375,8 @@ class QuickPanel:
                     hint='四席核票   '+str(len(ballot.votes))+'/4   ·   '+(str(left)+' 秒' if left else '等待新一輪')
                     if ballot.final_id:
                         hint+='   /   '+(ballot.allowed or '觀望')
+                        if left and ballot.allowed and 'trader' in g.seats:
+                            hint+=' · '+('待本人核對' if q.pending else ('等首席交易官' if q.scans else '請重新分析'))
                 self.seat_status.set('覆盤紀錄不完整，請檢查磁碟。' if q.log_failed else hint)
                 if g.problem:
                     self.code=g.problem
