@@ -1,0 +1,105 @@
+"""Narrow, session-local adapter for the measured Alpari Demo crypto CFD.
+Only tick and M15 timestamps are translated. No PC clock or ticket changes.
+"""
+from types import SimpleNamespace
+import time
+from trade_core import connected_account, require, tick_data, utc_now
+from council_plan import structure
+
+SYMBOL='BITCOIN'
+SERVER='Alpari-MT5-Demo'
+
+
+def matches_profile(binding,i):
+    return (binding.mode=='DEMO' and binding.account.server==SERVER and
+            getattr(i,'name',None)==SYMBOL and getattr(i,'custom',True) is False and
+            i.currency_base=='USD' and i.currency_profit=='USD' and
+            getattr(i,'path','')==r'Crypto CFD\BITCOIN' and
+            getattr(i,'description','').strip().upper()=='1 LOT = 1 BITCOIN' and
+            getattr(i,'trade_calc_mode',None)==4 and not getattr(i,'expiration_time',0) and
+            i.trade_contract_size==1 and i.volume_min==i.volume_step==i.trade_tick_size==i.point==.01)
+
+
+def stamp_ms(tick):
+    raw=getattr(tick,'time_msc',0)
+    require(type(raw) is int and raw>0 and raw//1000==tick.time,'Q05 invalid quote clock')
+    return raw
+
+
+def sample_offset(read,wall=time.time,elapsed=time.monotonic,sleep=time.sleep):
+    # No rounding arbitrary broker timestamps into a fresh quote. Accept only
+    # the two known encodings, on a moving feed with bounded arrival lag.
+    start=elapsed()
+    last=None
+    count=0
+    while elapsed()-start<10:
+        stamp=stamp_ms(read())
+        now=wall()
+        if last is None:
+            offset=7200 if abs(stamp/1000-now-7200)<=5 else 0
+            first=stamp
+            began=elapsed()
+        require(-1<=now+offset-stamp/1000<=5,'Q05 quote time not verified')
+        require(last is None or stamp>=last,'Q05 clock moved backwards')
+        if last!=stamp:
+            last=stamp
+            count+=1
+        if count>=3 and stamp-first>=1000 and elapsed()-began>=1:
+            require(abs((stamp-first)/1000-(elapsed()-began))<=2 and
+                    now+offset-stamp/1000<=2,'Q05 inconsistent feed time')
+            return offset,last
+        sleep(.15)
+    require(False,'Q05 need new ticks')
+
+
+class DemoFeed:
+    def __init__(self,api,binding):
+        self.base=api
+        self.binding=binding
+        self.check()
+        self.offset,self.last=sample_offset(lambda:api.symbol_info_tick(SYMBOL))
+        self.check()
+        self.wall=time.time()
+        self.mono=time.monotonic()
+        tick_data(self.symbol_info_tick(SYMBOL),utc_now())
+        structure(self,SYMBOL,utc_now())
+
+    def __getattr__(self,key):
+        return getattr(self.base,key)
+
+    def check(self):
+        connected_account(self.base,binding=self.binding)
+        require(matches_profile(self.binding,self.base.symbol_info(SYMBOL)),'合約規格有變')
+        if 'wall' in self.__dict__:
+            require(abs(time.time()-self.wall-(time.monotonic()-self.mono))<2,'Q05 clock changed')
+
+    def symbol_info_tick(self,symbol):
+        require(symbol==SYMBOL,'合約規格有變')
+        self.check()
+        tick=self.base.symbol_info_tick(symbol)
+        ms=stamp_ms(tick)
+        require(ms>=self.last,'Q05 clock moved backwards')
+        adjusted=ms-self.offset*1000
+        result=SimpleNamespace(time=adjusted//1000,time_msc=adjusted,bid=tick.bid,ask=tick.ask)
+        tick_data(result,utc_now())
+        self.last=ms
+        return result
+
+    def copy_rates_from_pos(self,symbol,tf,pos,count):
+        require(symbol==SYMBOL and tf==self.base.TIMEFRAME_M15 and pos==1 and count==21,'M15 only')
+        self.check()
+        rows=self.base.copy_rates_from_pos(symbol,tf,pos,count)
+        require(rows is not None and len(rows)==count,'M15 history unavailable')
+        bars=[dict(time=int(r['time'])-self.offset,high=r['high'],low=r['low'],close=r['close']) for r in rows]
+        require(all(r['time']%900==0 for r in bars),'Q05 misaligned bars')
+        return bars
+
+    def order_send(self,request):
+        self.check()
+        require(not getattr(self.base,'classroom_only',False) and request.get('symbol')==SYMBOL,
+                'Demo contract mismatch')
+        return self.base.order_send(request)
+
+
+def adapt(api,binding,info):
+    return DemoFeed(api,binding) if matches_profile(binding,info) else api

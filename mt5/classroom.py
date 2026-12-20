@@ -39,19 +39,21 @@ class PracticeAPI:
 
 class Classroom:
     classroom=True
+    demo_orders=False
+    api_class=PracticeAPI
 
     def __init__(self,root,api):
         self.root=root
         self.terminal=api
-        self.api=PracticeAPI(api)
+        self.api=self.api_class(api)
         self.conn_path=None
         self.journal=Journal(Path(os.environ['LOCALAPPDATA'])/'InvestmentLegends'/'demo-attempts.sqlite3')
-        root.title('Investment Legends   /   課堂練習   ·   7.4 RC2')
+        root.title('Investment Legends   /   Demo 交易   ·   7.4 RC3' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC3')
         root.protocol('WM_DELETE_WINDOW',self.close)
         outer=ttk.Frame(root,padding=22)
         outer.pack(fill='both',expand=True)
         ttk.Label(outer,text='01    核對 Demo 終端',font=('Segoe UI',16,'bold')).pack(anchor='w')
-        ttk.Label(outer,text='課堂模式  ·  只做預覽，沒有送單功能',foreground='#006451',font=('Segoe UI',11,'bold')).pack(anchor='w',pady=6)
+        ttk.Label(outer,text='Demo 交易  ·  本人確認後送到券商模擬伺服器，拒絕真倉' if self.demo_orders else '課堂模式  ·  只做預覽，沒有送單功能',foreground='#9e4412' if self.demo_orders else '#006451',font=('Segoe UI',11,'bold')).pack(anchor='w',pady=6)
         ttk.Label(outer,text='先自行開啟並登入獨立、空倉的 MT5 Demo，再選擇已開啟的終端。').pack(anchor='w')
         row=ttk.Frame(outer)
         row.pack(fill='x',pady=8)
@@ -61,7 +63,7 @@ class Classroom:
         ttk.Button(row,text='重新偵測',command=self.detect).pack(side='left',padx=5)
         ttk.Button(row,text='選擇 exe',command=self.browse).pack(side='left')
         ttk.Separator(outer).pack(fill='x',pady=10)
-        ttk.Label(outer,text='02    設定試算限制',font=('Segoe UI',16,'bold')).pack(anchor='w')
+        ttk.Label(outer,text='02    設定 Demo 交易限制' if self.demo_orders else '02    設定試算限制',font=('Segoe UI',16,'bold')).pack(anchor='w')
         ttk.Label(outer,text='範例只供運算練習。每個合約的價格單位及最小手數可能不同。').pack(anchor='w',pady=6)
         form=ttk.Frame(outer)
         form.pack(fill='x')
@@ -114,12 +116,13 @@ class Classroom:
             panel=QuickPanel(self)
             panel.scan()
             self.root.wait_window(panel.w)
-            self.msg.set('本次配對已結束，沒有送單功能。')
+            self.msg.set('已結束配對。請在 MT5 核對持倉及回執。' if self.demo_orders else '本次配對已結束，沒有送單功能。')
         except Exception as e:
             self.msg.set(explain(issue(e)))
         finally:
             self.conn_path=None
             self.terminal.shutdown()
+            self.api=self.api_class(self.terminal)
 
     def close(self):
         self.terminal.shutdown()

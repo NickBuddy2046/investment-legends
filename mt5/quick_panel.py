@@ -9,6 +9,7 @@ from guidance import issue, explain, report
 from link_gateway import bind
 from quick_trade import Quick, discover
 from roundtable import ROLES
+from demo_feed import matches_profile
 import readiness
 import review_log
 from quick_mcp import Gateway, PORT, URL, credential
@@ -17,6 +18,7 @@ from quick_mcp import Gateway, PORT, URL, credential
 class QuickPanel:
     def __init__(self,desk):
         self.desk=desk
+        self.demo_orders=getattr(desk,'demo_orders',False)
         self.classroom=getattr(desk,'classroom',False)
         self.code='OK'
         self.previewed=self.cancelled=False
@@ -43,7 +45,11 @@ class QuickPanel:
         self.entry=ttk.Entry(top,textvariable=self.asset,width=20)
         self.entry.pack(side='left')
         self.real=ttk.Checkbutton(top,text='另行啟用 LIVE 真倉',variable=self.live)
-        if not self.classroom: self.real.pack(side='left',padx=9)
+        if self.demo_orders:
+            w.title('四大天王  /  DEMO 交易  ·  本人確認後送單')
+            self.preflight=ttk.Button(top,text='雙向預檢（不送單）',command=self.check_both)
+            self.preflight.pack(side='right')
+        if not self.classroom and not self.demo_orders: self.real.pack(side='left',padx=9)
         self.scanbutton=ttk.Button(top,text='掃描 MT5 帳戶商品',command=self.scan)
         self.scanbutton.pack(side='left')
         self.combo=ttk.Combobox(f,textvariable=self.pick,state='readonly',width=78)
@@ -150,19 +156,40 @@ class QuickPanel:
         try:
             d=self.desk
             d.ensure_connection()
-            require(not self.classroom or not self.live.get(),'教學模式只接受 Demo')
+            require(not (self.classroom or self.demo_orders) or not self.live.get(),'教學模式只接受 Demo')
             b=bind(d.api,'LIVE' if self.live.get() else 'DEMO')
             require(Path(b.path).resolve()==Path(d.conn_path).resolve().parent,'Wrong terminal')
             self.binding=b
             items=discover(d.api,b,self.asset.get())
             self.options=list(items.values())
             names=[f'{i.name}  |  {i.currency_base}/{i.currency_profit}  |  合約 {i.trade_contract_size:g}  |  最小 {i.volume_min:g} 手  |  {i.description}' for i in self.options]
+            names=[name+'  ·  BTC 規格核對' if matches_profile(b,i) else name for i,name in zip(self.options,names)]
             self.combo.configure(values=names)
             if len(names)==1: self.combo.current(0)
             self.code='OK'
             who='教學 Demo' if self.classroom else f'{b.mode}  ·  {b.account.login}  ·  {b.account.server}'
             self.status.set(f'{who}  ·  找到 {len(names)} 個候選，請核對合約。')
         except Exception as e: self.error(e)
+
+    def checking(self):
+        self.status.set('核對最新 Tick 與 M15 時間，約需 1–10 秒。')
+        self.w.update_idletasks()
+
+    def check_both(self):
+        if not self.demo_orders or self.gateway: return
+        self.detail.set('只向券商預檢，不建立待確認單。')
+        try:
+            from demo_orders import probe
+            require(0<=self.combo.current()<len(self.options),'請掃描並選擇一個合約')
+            i=self.options[self.combo.current()]
+            self.checking()
+            result=probe(self.desk,self.binding,i,self.asset.get())
+            self.status.set('Demo  ·  '+i.name+'  ·  雙向 order_check 通過，未送單。')
+            self.code='OK'
+            self.detail.set(result)
+        except Exception as e:
+            self.error(e)
+            self.detail.set('預檢未完成，未送單。請先核對原因。\n'+str(e))
 
     def start(self):
         if self.gateway: return
@@ -171,6 +198,7 @@ class QuickPanel:
             i=self.options[self.combo.current()]
             b=self.binding
             limits=self.desk.get_limits()
+            require(not self.demo_orders or (b.mode=='DEMO' and not self.live.get()),'只接受 Demo')
             label=f'{b.mode} {b.account.login}'
             notice='真實資金有損失風險。' if self.live.get() else '只限 Demo。'
             notice+=('\n准許同機插件讀取此合約行情及請求預覽。' if self.plugin.get() else '\n只在本機手動預覽。')
@@ -187,6 +215,7 @@ class QuickPanel:
                 f'手數上限 {limits.max_volume} · 風險上限 {limits.risk_pct}%\n點差上限 {limits.max_spread_price} · 偏離上限 {limits.max_drift_price}\n'
                 f'會將所選合約加入市場報價。每次本人按確認才送單。\n同意請輸入 {label}',parent=self.w)
             if answer is None: return
+            if matches_profile(b,i): self.checking()
             q=Quick(self.desk.api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom)
             seats={r:credential(role=r) for r in ROLES} if strict else None
             g=Gateway(q,credential() if self.plugin.get() else '',seats)
@@ -196,6 +225,7 @@ class QuickPanel:
                     channel_timeout=15,max_request_body_size=8192,max_request_header_size=8192,expose_tracebacks=False)
                 threading.Thread(target=self.server.run,daemon=True).start()
             self.gateway=g
+            if self.demo_orders: self.preflight.configure(state='disabled')
             if strict:
                 for button in self.manual_buttons: button.configure(state='disabled')
             for widget in (self.gate,self.connect,self.enable,self.real,self.entry,self.scanbutton,self.combo):
@@ -203,7 +233,7 @@ class QuickPanel:
             self.code='OK'
             who='教學 Demo' if self.classroom else f'{label} · {b.account.server}'
             self.status.set(f'{who} · {q.symbol}  |  '+(URL if self.server else '本機模式'))
-            self.detail.set('已啟用，等待預覽。')
+            self.detail.set('已啟用，等待預覽。'+(f'  已核對券商時間差 {q.api.offset} 秒。' if matches_profile(b,i) else ''))
         except Exception as e: self.error(e)
 
     def manual(self,side):
@@ -297,6 +327,7 @@ class QuickPanel:
 
     def confirm(self):
         if self.classroom: return
+        if self.demo_orders and (self.live.get() or not self.gateway or self.gateway.quick.b.mode!='DEMO'): return
         if not self.gateway or not self.view or time.monotonic()<self.ready: return
         with self.gateway.lock:
             shown=self.view

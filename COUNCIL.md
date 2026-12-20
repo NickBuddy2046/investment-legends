@@ -1,16 +1,16 @@
 # 四大天王試算與 BTC 診斷
 
-**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc2/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
+**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc3/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
-v7.4 RC2 是測試候選版。先用專用 Demo。沒有完成實際券商或各 AI 宿主驗收，勿用真倉驗收。四個角色是 AI 研究方法，未必是四個獨立模型。程式不會自動開倉。
+v7.4 RC3 是測試候選版。先用專用 Demo。沒有完成實際券商或各 AI 宿主驗收，勿用真倉驗收。四個角色是 AI 研究方法，未必是四個獨立模型。程式不會自動開倉。
 
 ## 先升級，再配對一次
 
 1. 先核對舊工單與 MT5 歷史，停止舊工作台。把下面整句交給同一 Windows 使用者的本機 AI 工具。無需自行輸入計算指令。
    
-   > 請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc2/AI-SETUP.md 升級至 v7.4 RC2，用 --upgrade 備份更新未修改的 Skills，開啟新版工作台，核對 legends-council 和 legends-execution 均為 7.4-rc2，停在配對前。不要登入、改權限、建立工單或交易。
+   > 請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc3/AI-SETUP.md 升級至 v7.4 RC3，用 --upgrade 備份更新未修改的 Skills，開啟新版工作台，核對 legends-council 和 legends-execution 均為 7.4-rc3，停在配對前。不要登入、改權限、建立工單或交易。
 
-2. 手動安裝可下載 [RC1 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc2/downloads/Investment-Legends-v7.4-RC2-One-Click-Installer.zip)，解壓到新位置，執行 Install-Windows.cmd，升級時選 Y。保留有衝突的自訂檔案。重開 AI 新會話。舊版工作台不支援新版試算工具。
+2. 手動安裝可下載 [RC1 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc3/downloads/Investment-Legends-v7.4-RC3-One-Click-Installer.zip)，解壓到新位置，執行 Install-Windows.cmd，升級時選 Y。保留有衝突的自訂檔案。重開 AI 新會話。舊版工作台不支援新版試算工具。
 3. 在新版工作台連接專用 Demo，按「BTC 報價診斷 / 選擇」。清單列出候選商品和報價狀態。核對 BTC 的完整代號、報價貨幣、合約大小和交易時段。選取未訂閱的商品會將它加入市場報價。等 Bid、Ask 更新，再檢查。請勿把 Bitcoin Cash 或 ETF 當成 Bitcoin。
 4. 核對最大手數、淨值風險、點差和偏離。預設最大 0.01 手、點差 0.50、偏離 0.50 只是示例。BTC 的報價單位、合約與黃金可不同。程式不會自動提高限制。全帳戶須沒有持倉或掛單。
 5. 點「對話確認連結」，勾選「四大天王試算」，保留本機自動配對，勿勾 LIVE。啟動後按畫面輸入 DEMO 加空格及本人模擬帳號。每次配對都要重新授權。只讓 AI 執行指定工具，勿授權它操作工作台、確認頁、憑證或券商 API。

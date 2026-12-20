@@ -6,6 +6,7 @@ import secrets
 import time
 import uuid
 import review_log
+from demo_feed import matches_profile, adapt
 from council_plan import structure, calculate
 from trade_core import (SCHEMA, require, valid_symbol, broker_num,
                         connected_account, preview, send_approved, tick_data, utc_now, stamp)
@@ -74,7 +75,7 @@ def discover(api,binding,query):
     require(symbols is not None,'券商商品清單讀取失敗')
     found={}
     for i in symbols:
-        if not eligible(i,asset):
+        if not eligible(i,asset) and not (asset=="BTCUSD" and matches_profile(binding,i)):
             continue
         if i.trade_mode not in (api.SYMBOL_TRADE_MODE_FULL,api.SYMBOL_TRADE_MODE_LONGONLY,api.SYMBOL_TRADE_MODE_SHORTONLY) or int(i.order_mode)&49!=49:
             continue
@@ -104,6 +105,7 @@ class Quick:
         self.verify()
         if not api.symbol_info(self.symbol).visible:
             require(api.symbol_select(self.symbol,True),'未能加入市場報價')
+        self.api=adapt(api,binding,selected)
         self.verify()
 
     def record(self,event,view=None,rule=None):
