@@ -1,10 +1,12 @@
 # 四大天王與 MT5 在同一台 Windows 自動配對
 
-**v7.1 RC2 · 測試候選版**　先用獨立 Demo 帳戶完成驗收。此版包含會向券商送出真實交易請求的程式碼，未完成實際券商或公開 HTTPS 驗收。不要把此版本當作已通過真倉驗收的產品。
+**v7.1 RC3 · 測試候選版**　先用獨立 Demo 帳戶完成驗收。此版包含會向券商送出真實交易請求的程式碼，未完成實際券商或公開 HTTPS 驗收。不要把此版本當作已通過真倉驗收的產品。
+
+[RC3 新增四大天王試算及 BTC 報價診斷](COUNCIL.md)。已授權試算可只說商品和方向。未授權時請提供手數、SL 和 TP 或 R 倍數。
 
 ## 1　Windows 端只須安裝一次
 
-1. 下載 [v7.1 RC2 完整安裝包](https://github.com/NickBuddy2046/investment-legends/releases/download/v7.1-rc2/Investment-Legends-v7.1-RC2-One-Click-Installer.zip)，解壓至固定資料夾。需要 Windows x64、Python x64 3.10–3.14（建議 3.12，包含 Tk、pip、venv），以及已安裝的 MT5。先在 MT5 登入專用 Demo，打開「市場報價」並加入正確商品。不要將交易密碼提供給 AI。
+1. 下載 [v7.1 RC3 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.1-RC3-One-Click-Installer.zip)，解壓至固定資料夾。需要 Windows x64、Python x64 3.10–3.14（建議 3.12，包含 Tk、pip、venv），以及已安裝的 MT5。先在 MT5 登入專用 Demo，打開「市場報價」並加入正確商品。不要將交易密碼提供給 AI。
 2. 執行 `Install-Windows.cmd`。如使用雲端 AI，可選 8 保留便攜檔案，再於雲端安裝 Skills。見到 MT5 設定提示時選 Y，接受安裝 MetaTrader5 與 Waitress 至本機獨立環境。之後可用 `Connect-MT5-Windows.cmd` 直接啟動。安裝器不會修改交易權限、登入帳號或送單。
 3. 只在你信任的專用終端檢查「工具 → 選項 → EA 交易」。需要允許演算法交易、允許外部 Python API 交易、券商交易與 EA 權限，亦需開啟 Algo Trading。開放 Python API 會影響該終端上的其他本機程式。不要同時執行其他 EA 或不可信的腳本。
 4. 點「偵測已開啟 MT5」選擇終端，或手動選擇 terminal64.exe，按「連接 / 檢查」。確認帳戶類型、帳號、伺服器及貨幣。只有連接成功才可配對。選取市場報價的黃金代號或填入實際商品，例如有後綴的 XAUUSD.r。核對合約、最小手數及步進。
@@ -49,7 +51,7 @@
 
 > 請下單專員只查閱目前 MT5 連線的模式、商品、Bid、Ask 和報價時間。不要建立工單。
 
-要開倉時自行填妥下列資料，先在 Demo 進行。請勿用教學佔位文字代替真實數字。
+使用全手動參數時填妥下列資料，先在 Demo 進行。請勿用教學佔位文字代替真實數字。
 
 > 請為我的 Demo 帳戶建立一張 [券商商品代號] [BUY 或 SELL] 市價開倉工單，手數 [數量]，止損價 [SL]、止盈價 [TP]。使用最新報價作參考，回覆專屬確認連結和工單編號，由我自己核對。
 

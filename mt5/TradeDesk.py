@@ -8,6 +8,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from trade_core import (Limits, Journal, TradeError, require, load_ticket, make_ticket, preview, send_approved)
 from snapshot import export_market
 from bridge_panel import BridgePanel, ReceiptCache
+from council_plan import btc_symbols, diagnostics
 from discovery import running_terminals, visible_gold_symbols
 
 STATE_DIR=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'InvestmentLegends'
@@ -15,7 +16,7 @@ STATE_DIR=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'InvestmentLegen
 class Desk:
     def __init__(self,root,api):
         self.root=root; self.api=api; self.p=None; self.conn_path=None; self.journal=Journal(STATE_DIR/'demo-attempts.sqlite3'); self.bridge_cache=ReceiptCache(STATE_DIR/'bridge-receipts.sqlite3'); self.bridge=BridgePanel(self,self.bridge_cache,STATE_DIR/'relay')
-        root.title('Investment Legends v7.1 RC2 | MT5 Trade Desk')
+        root.title('Investment Legends v7.1 RC3 | MT5 Trade Desk')
         root.geometry('1050x790'); root.minsize(870,650)
         outer=ttk.Frame(root,padding=14); outer.pack(fill='both',expand=True)
         ttk.Label(outer,text='MT5 Trade Desk · 對話確認連結 / 本機 Demo',font=('Segoe UI',17,'bold')).pack(anchor='w')
@@ -40,7 +41,8 @@ class Desk:
             var=tk.StringVar(value=str(getattr(defaults,k))); self.limits[k]=var
             ttk.Label(lim,text=label).grid(row=i,column=0,sticky='w',pady=2)
             ttk.Entry(lim,textvariable=var,width=18).grid(row=i,column=1,sticky='ew',padx=(6,0))
-        ttk.Button(lim,text='搜尋 Market Watch 黃金代號',command=self.find_gold).grid(row=len(fields),column=0,columnspan=2,sticky='ew',pady=(5,0))
+        ttk.Button(lim,text='搜尋黃金代號',command=self.find_gold).grid(row=len(fields),column=0,sticky='ew',pady=(5,0))
+        ttk.Button(lim,text='BTC 報價診斷 / 選擇',command=self.find_btc).grid(row=len(fields),column=1,sticky='ew',pady=(5,0))
         lim.columnconfigure(1,weight=1)
         row=ttk.Frame(left); row.pack(fill='x',pady=7)
         ttk.Button(row,text='匯出行情 JSON（無帳戶資料）',command=self.snapshot_clicked).pack(side='left')
@@ -89,6 +91,35 @@ class Desk:
         if not items: messagebox.showinfo('未偵測到','先開啟專用 MT5；或手動選擇 terminal64.exe。',parent=self.root); return
         def picked(p): self.bridge.stop(); self.invalidate(); self.path.set(p)
         self.choose_local('已開啟的 MT5 終端',items,picked)
+    def find_btc(self):
+        try:
+            require(not self.bridge.running,'先停止舊版配對')
+            self.ensure_connection()
+            choices={}
+            for symbol in btc_symbols(self.api):
+                d=diagnostics(self.api,symbol)
+                if d['fresh']:
+                    detail=f"最新 {d['age_seconds']} 秒 · 點差 {d['spread']} · 最小 {d['minimum']} 手"
+                elif not d['visible']:
+                    detail='未加入市場報價，選取後訂閱'
+                else:
+                    detail=f"未通過報價檢查 · 上次 UTC {d['tick_at']} · 相差 {d['age_seconds']} 秒"
+                choices[symbol+'   |   '+detail]=symbol
+            require(choices,'此終端未找到 BTC / XBT / BITCOIN 代號，請核對券商規格和伺服器。')
+            def pick(label):
+                try:
+                    self.ensure_connection()
+                    symbol=choices[label]
+                    require(self.api.symbol_select(symbol,True),'無法加入市場報價')
+                    self.invalidate(); self.limits['symbol'].set(symbol)
+                    d=diagnostics(self.api,symbol)
+                    if not d['fresh']:
+                        self.log(f"{symbol} 上次報價 UTC {d['tick_at']}，相差 {d['age_seconds']} 秒。請核對商品規格的交易時段、MT5 連線及 Windows 時鐘，待報價更新再檢查。")
+                    else:
+                        self.log(f"{symbol} · Bid {d['bid']} / Ask {d['ask']} · 點差 {d['spread']} · 最小 {d['minimum']} 手 / 步進 {d['step']}。請核對合約、最大手數、點差及偏離，系統不會自動調高限制。")
+                except Exception as e: self.error(e)
+            self.choose_local('BTC 候選 · 請核對合約、幣別與交易時間，不會自動切換',list(choices),pick)
+        except Exception as e: self.error(e)
     def find_gold(self):
         try:
             require(not self.bridge.running,'停止 Bridge 才能改配對商品')

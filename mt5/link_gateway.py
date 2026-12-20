@@ -7,6 +7,7 @@ from trade_core import (Account, Binding, TradeError, require, validate_ticket, 
                         send_approved, connected_account, tick_data, utc_now, stamp,
                         no_duplicates, SCHEMA, UNRESOLVED)
 from snapshot import export_market
+from council_plan import calculate, diagnostics, structure, btc_symbols
 
 LOCAL='http://127.0.0.1:18766'
 TUNNEL='http://127.0.0.1:8766'
@@ -38,9 +39,11 @@ class Draft:
     nonce: str=''
     preview_until: float=0
     receipt: object=None
+    rule: object=None
 
 class Session:
-    def __init__(self,api,binding,limits,journal,origin,activation):
+    def __init__(self,api,binding,limits,journal,origin,activation,*,council=False):
+        self.council=council
         check_origin(origin,binding.mode)
         require(activation==f'{binding.mode} {binding.account.login}','Explicit local activation required')
         self.api=api; self.b=binding; self.limits=limits.check(); self.journal=journal
@@ -67,24 +70,53 @@ class Session:
         bid,ask,t=tick_data(self.api.symbol_info_tick(self.symbol),utc_now())
         self.check_account()
         return dict(mode=self.mode,symbol=self.symbol,bid=bid,ask=ask,tick_at=stamp(t),session=self.id)
-    def draft(self,d):
+    def inspect(self):
+        self.guard(); self.check_account()
+        data=diagnostics(self.api,self.symbol)
+        data.update(mode=self.mode,session=self.id,council=self.council,spread_cap=self.limits.max_spread_price,
+                    volume_cap=self.limits.max_volume,drift_cap=self.limits.max_drift_price)
+        if self.local and any(k in self.symbol.upper() for k in ('BTC','BITCOIN','XBT')):
+            data['alternatives']=[diagnostics(self.api,s) for s in btc_symbols(self.api) if s!=self.symbol][:15]
+        if data['fresh']:
+            try: data['m15']=structure(self.api,self.symbol,utc_now())
+            except (TradeError,AttributeError,TypeError,ValueError,KeyError,OverflowError):
+                data['m15_issue']='Check the latest 21 closed M15 bars and UTC clock'
+        self.check_account()
+        return data
+    def evaluate(self,ticket,rule):
+        self.guard(); self.check_account()
+        if rule is not None:
+            ticket={**ticket,**calculate(self.api,self.limits,ticket['side'],rule,self.council)}
+        view=preview(self.api,ticket,self.limits,binding=self.b)
+        if rule is not None and 'volume' not in rule:
+            require(view.risk_estimate<=view.risk_budget*rule.get('risk_share',1),'Chosen risk fraction exceeded; refresh')
+        self.guard()
+        return view
+    def draft(self,d,*,smart=False):
         fields={'symbol','side','volume','sl','tp','reference_price','mode','session','proposal_id'}
+        if smart: fields=(fields-{'volume','sl','tp','reference_price'})|{'rule'}
         require(type(d) is dict and set(d)==fields and d['session']==self.id and d['mode']==self.mode and d['symbol']==self.symbol,'Wrong fields, mode, session or symbol')
         now=utc_now()
-        ticket=validate_ticket({k:v for k,v in d.items() if k!='session'}|
-            dict(schema=SCHEMA,intent='USER_SELECTED',created_at=stamp(now),expires_at=stamp(now+timedelta(minutes=5))),now,mode=self.mode)
+        ticket=({k:v for k,v in d.items() if k!='session'}|
+            dict(schema=SCHEMA,intent='USER_SELECTED',created_at=stamp(now),expires_at=stamp(now+timedelta(minutes=5))))
+        rule=ticket.pop('rule',None)
+        if smart: require(isinstance(rule,dict),'Calculation plan required')
         ident=ticket['proposal_id']
+        require(type(ident) is str and len(ident)==36,'Invalid proposal ID')
         require(ident not in self.items and self.journal.lookup(ident) is None,'ID already used; check receipt')
         require(len(self.items)<100,'Session limit reached')
         self.expire()
         require(not any(x.state=='PENDING' for x in self.items.values()),'Another ticket is pending')
         self.guard(); self.check_account()
         self.journal.check_clear()
-        preview(self.api,ticket,self.limits,binding=self.b)
-        self.guard()
-        x=Draft(ticket,secrets.token_urlsafe(32),time.monotonic()+300)
+        v=self.evaluate(ticket,rule)
+        x=Draft(v.ticket,secrets.token_urlsafe(32),time.monotonic()+300,rule=rule)
         self.items[ident]=x
-        return dict(state=x.state,proposal_id=ident,mode=self.mode,expires_at=ticket['expires_at'],confirm_url=self.origin+'/review/'+x.link)
+        result=dict(state=x.state,proposal_id=ident,mode=self.mode,expires_at=ticket['expires_at'],confirm_url=self.origin+'/review/'+x.link)
+        if smart:
+            result.update(estimate={k:v.ticket[k] for k in ('symbol','side','volume','reference_price','sl','tp')},rule=rule,
+                          recalculate_at_review=True)
+        return result
     def expire(self):
         for x in self.items.values():
             if x.state=='PENDING' and (time.monotonic()>=x.expires or stamp(utc_now())>=x.ticket['expires_at']):
@@ -100,10 +132,12 @@ class Session:
             self.bad+=1
             if self.bad>=5: self.stop()
             raise TradeError('Invalid approval password')
-        self.check_account()
+        self.refresh(x)
+    def refresh(self,x):
         x.nonce=''
         self.journal.check_clear()
-        x.view=preview(self.api,x.ticket,self.limits,binding=self.b)
+        x.view=self.evaluate(x.ticket,x.rule)
+        x.ticket=x.view.ticket
         x.preview_until=time.monotonic()+60
         x.nonce=secrets.token_urlsafe(32)
     def decide(self,x,nonce,action):
@@ -143,13 +177,14 @@ class Session:
         self.guard()
         if path.startswith('/api/'):
             require(same(e.get('HTTP_AUTHORIZATION'),'Bearer '+self.token),'Unauthorised')
+            if method=='GET' and path=='/api/inspect': return self.inspect()
             if method=='GET' and path=='/api/quote': return self.quote()
             if method=='GET' and path=='/api/market':
                 self.check_account(); data=export_market(self.api,self.symbol); self.check_account()
                 return dict(snapshot=data,session=self.id,mode=self.mode)
             if method=='GET' and path.startswith('/api/receipt/'): return self.status(path[13:])
-            if method=='POST' and path=='/api/draft':
-                return self.draft(json.loads(body(e,'application/json'),object_pairs_hook=no_duplicates))
+            if method=='POST' and path in ('/api/draft','/api/plan'):
+                return self.draft(json.loads(body(e,'application/json'),object_pairs_hook=no_duplicates),smart=path=='/api/plan')
             raise TradeError('Unsupported AI request')
         require(path.startswith('/review/'),'Unknown route')
         x=self.get_pending(path[8:])
@@ -160,7 +195,22 @@ class Session:
         if set(fields)=={'password'}:
             self.unlock(x,fields['password'][0]); return review_page(self,x)
         require(set(fields)=={'action','nonce'},'Invalid confirmation')
-        self.decide(x,fields['nonce'][0],fields['action'][0])
+        if fields['action'][0]=='refresh':
+            require(x.rule is not None and same(fields['nonce'][0],x.nonce) and time.monotonic()<x.preview_until,'Review required')
+            self.refresh(x)
+            return review_page(self,x)
+        try:
+            self.decide(x,fields['nonce'][0],fields['action'][0])
+        except TradeError as ex:
+            # Only pre-reservation price/risk checks can return a new preview.
+            # A reserved/attempted request must never be replayed.
+            if (x.rule is not None and x.state=='BLOCKED' and
+                str(ex).startswith(('Price moved beyond','Estimated risk or margin increased')) and
+                self.journal.lookup(x.ticket['proposal_id']) is None):
+                self.refresh(x)
+                x.state='PENDING'
+                return review_page(self,x,changed=True)
+            raise
         return page(self.mode,'工單結果',f'<h2>{esc(x.state)}</h2><p>請到 MT5 核對成交、實際手數及止損止盈。如結果不明，切勿重送。</p>')
     def __call__(self,e,start):
         status='200 OK'
@@ -210,13 +260,22 @@ def login_page(s):
     hint='請確認網址開頭是 http://127.0.0.1:18766/review/，再輸入工作台顯示的 8 位本人確認碼。' if s.local else '請先核對網址與 Windows 工作台顯示的網域一致。'
     return page(s.mode,'核對工單',f'''<p>{hint}只在此頁輸入本次配對的確認密碼。不要把密碼交給 AI，亦不要輸入券商密碼。</p>
 <form method="post" autocomplete="off"><input required type="password" name="password" aria-label="確認密碼" placeholder="本次配對的確認密碼" maxlength="64"><button>查看預覽（不送單）</button></form>''')
-def review_page(s,x):
+def review_page(s,x,changed=False):
     p=x.view; t=p.ticket; a=p.account; cur=a.currency
     fields=[('交易帳戶',f'{a.login} · {a.server}'),('商品',t['symbol']),('方向及手數',f'{t["side"]} · {t["volume"]} lots'),
         ('參考價 / 預覽價',f'{t["reference_price"]} / {p.price}'),('止損 / 止盈',f'{t["sl"]} / {t["tp"]}'),
         ('預計止損含緩衝',f'{p.risk_estimate:.2f} {cur}'),('預計保證金',f'{p.margin:.2f} {cur}'),
         ('本機風險預算',f'{p.risk_budget:.2f} {cur}'),('工單期限 UTC',t['expires_at']),('工單編號',t['proposal_id'])]
+    if changed: fields.insert(0,('未送單','報價或風險變動，已重新計算。請重新核對。'))
+    refresh=''
+    if x.rule is not None:
+        rule=x.rule
+        sl='指定價' if 'sl' in rule else ('M15 近十根高低位外一格' if rule['method']=='swing' else f"M15 波幅 × {rule['atr']}")
+        tp='指定價' if 'tp' in rule else f"{rule['rr']}R"
+        vol='指定手數' if 'volume' in rule else f"按本地風險預算 {100*rule.get('risk_share',1):g}% 計算"
+        fields.insert(2,('本次試算',f'{sl} · {tp} · {vol}'))
+        refresh='<button class="secondary" name="action" value="refresh">按最新報價重算（不送單）</button>'
     rows=''.join(f'<div>{k}<b>{esc(v)}</b></div>' for k,v in fields)
     text='確認動用真實資金，送出一筆市價單' if s.mode=='LIVE' else '確認送出一筆 Demo 市價單'
-    return page(s.mode,'市價開倉 · 尚未送單',rows+f'''<p>預覽最多有效 60 秒。下單前會重新檢查價格及帳戶。滑點、跳空與費用可令實際損失高於估算。請核對所有數字。</p>
-<form method="post"><input type="hidden" name="nonce" value="{x.nonce}"><button class="secondary" name="action" value="cancel">取消工單</button><button name="action" value="approve-{s.mode}">{text}</button></form>''')
+    return page(s.mode,'市價開倉 · 尚未送單',rows+f'''<p>以本頁最新數字為準。R 倍數以試算報價計，實際成交比例可有差異。預覽最多有效 60 秒。下單前會重新檢查價格及帳戶。滑點、跳空與費用可令實際損失高於估算。請核對所有數字。</p>
+<form method="post"><input type="hidden" name="nonce" value="{x.nonce}">{refresh}<button class="secondary" name="action" value="cancel">取消工單</button><button name="action" value="approve-{s.mode}">{text}</button></form>''')

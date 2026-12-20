@@ -23,6 +23,8 @@ class LinkGUI(unittest.TestCase):
         self.assertFalse(p.auto_rows[1].winfo_manager())
         with patch('link_panel.simpledialog.askstring',return_value=mode+' 123456'),patch('link_panel.messagebox.showerror',side_effect=AssertionError),patch('link_panel.messagebox.showwarning',side_effect=AssertionError):
             if mode=='LIVE': p.live.set(True)
+            self.assertFalse(p.council.get())
+            p.council.set(True)
             p.start()
             until=time.monotonic()+6
             while p.busy and time.monotonic()<until:
@@ -40,6 +42,13 @@ class LinkGUI(unittest.TestCase):
             self.assertEqual(r.returncode,0,r.stdout+r.stderr); return json.loads(r.stdout)
         quote=cli('quote')
         self.assertEqual(quote['mode'],mode)
+        self.assertTrue(cli('inspect')['council'])
+        plan=cli('plan','--session',quote['session'],'--mode',mode,'--symbol','XAUUSD','--side','BUY','--sl','2290','--rr','3')
+        self.assertEqual(plan['estimate']['tp'],2330.8)
+        self.assertEqual(plan['estimate']['volume'],.01)
+        p.cancel_pending()
+        self.assertEqual(cli('receipt',plan['proposal_id'])['state'],'CANCELLED')
+        self.assertFalse(self.api.sent)
         draft=cli('draft','--session',quote['session'],'--mode',mode,'--symbol','XAUUSD','--side','BUY','--volume','.01','--sl','2290','--tp','2320','--reference-price',str(quote['ask']))
         opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
         def visit(data=None):

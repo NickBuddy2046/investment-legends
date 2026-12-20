@@ -1,4 +1,8 @@
-# Investment Legends 四大天王 · v7.1 RC2
+# Investment Legends 四大天王 · v7.1 RC3
+
+## 四大天王試算
+
+[BTC 診斷、試算及升級](COUNCIL.md) · 本人配對時勾選「四大天王試算」後，說「Demo 買 BTC」即可要求自動計算 SL、TP 和手數。已有 SL 和 3R 時直接按最新報價換算。每筆均需本人核對。舊報價或超出限制不送單。
 
 ## 讓本機 AI 幫你安裝
 
@@ -8,13 +12,13 @@
 請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
 ```
 
-[AI 安裝步驟](AI-SETUP.md) · 請先裝好你使用的 AI 和券商 MT5 桌面版。純網頁聊天無法直接安裝到你的電腦。只試分析時可要求「只安裝六個 Skills」。安裝完成後，Demo 登入、權限及配對由本人操作。
+[AI 安裝步驟](https://github.com/NickBuddy2046/investment-legends/blob/main/AI-SETUP.md) · 請先裝好你使用的 AI 和券商 MT5 桌面版。純網頁聊天無法直接安裝到你的電腦。只試分析時可要求「只安裝六個 Skills」。安裝完成後，Demo 登入、權限及配對由本人操作。
 
 ## 手動安裝及說明
 
-[下載 Windows / AI 完整安裝包](https://github.com/NickBuddy2046/investment-legends/releases/download/v7.1-rc2/Investment-Legends-v7.1-RC2-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
+[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.1-RC3-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
-巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確提供交易參數時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
+巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確指定交易方向、商品和參數或授權試算時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
 
 ## 同一部 Windows 電腦即可連接
 

@@ -1,4 +1,4 @@
-"""Non-interactive Windows setup for the immutable v7.1 RC2 release.
+"""Non-interactive Windows setup for the immutable v7.1 RC3 release.
 Run from an ordinary, non-elevated user's native Windows Python with -I -B.
 No broker login, account inspection, permission changes, pairing or trading.
 """
@@ -18,11 +18,11 @@ import time
 import urllib.request
 import zipfile
 
-TAG = 'v7.1-rc2'
-ASSET = 'Investment-Legends-v7.1-RC2-One-Click-Installer.zip'
-URL = f'https://github.com/NickBuddy2046/investment-legends/releases/download/{TAG}/{ASSET}'
-DIGEST = '8a44ef7ce4bc09d1789f84b6e0dccaebe562b1979767fccb1e9d28fb67758bf9'
-SIZE = 529065
+TAG = 'v7.1-rc3'
+ASSET = 'Investment-Legends-v7.1-RC3-One-Click-Installer.zip'
+URL = f'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/{ASSET}'
+DIGEST = '92d2caacdb1f18a429ddce9d9e6c959a16993194f769f12106765fe15035f2bd'
+SIZE = 546684
 HOSTS = ('codex', 'claude', 'hermes', 'openclaw')
 CHECK = """import tkinter, MetaTrader5, waitress
 from importlib.metadata import version
@@ -190,7 +190,7 @@ def main():
     p.add_argument('--target', choices=(*HOSTS, 'auto', 'generic', 'openbot'), default='auto')
     p.add_argument('--skills-dir', type=Path)
     p.add_argument('--workspace', type=Path)
-    p.add_argument('--archive', type=Path, help='Optional verified offline RC2 ZIP')
+    p.add_argument('--archive', type=Path, help='Optional verified offline RC3 ZIP')
     p.add_argument('--upgrade', action='store_true', help='Back up and update exact known previous versions')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--skills-only', action='store_true')

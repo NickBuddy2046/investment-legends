@@ -105,9 +105,17 @@ class BridgeTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as e: urlopen(req,timeout=2)
         self.assertEqual(e.exception.code,400); e.exception.close()
     def test_large_body_rejected(self):
-        req=Request(self.base+'/v1/proposals',data=b'x'*(193*1024),method='POST',headers={'Authorization':'Bearer '+self.ai_token,'Content-Type':'application/json'})
-        with self.assertRaises(HTTPError) as e: urlopen(req,timeout=2)
-        self.assertEqual(e.exception.code,400); e.exception.close()
+        # A server rejecting the declared length closes before the client
+        # can finish a large upload. On Windows this can mask 400 with a TCP reset.
+        # Check the actual rejection before sending any of the rejected body.
+        from http.client import HTTPConnection
+        conn=HTTPConnection('127.0.0.1',self.server.server_port,timeout=2)
+        self.addCleanup(conn.close)
+        conn.request('POST','/v1/proposals',headers={'Authorization':'Bearer '+self.ai_token,
+                     'Content-Type':'application/json','Content-Length':str(193*1024)})
+        with conn.getresponse() as response:
+            self.assertEqual(response.status,400)
+            self.assertIn(b'Body size limit',response.read())
     def test_draft_cache_immutable(self):
         self.cache.remember(self.base,self.t,self.pairing_id); self.cache.check_ticket(self.t,self.base,self.pairing_id)
         with self.assertRaises(TradeError): self.cache.check_ticket(dict(self.t,tp=2330),self.base,self.pairing_id)

@@ -20,12 +20,12 @@ def call(path,payload=None,*,cloud=False):
             if json.loads(r.read(1024)).get('instance')!=instance:
                 raise ValueError('Inactive Windows session')
     if not re.fullmatch(r'[\w-]{43}',token,re.ASCII): raise ValueError('Configure draft token in secrets')
-    if not re.fullmatch(r'/api/(?:quote|market|draft|receipt/[0-9a-f-]{36})',path): raise ValueError('Unsupported action')
+    if not re.fullmatch(r'/api/(?:quote|market|inspect|plan|draft|receipt/[0-9a-f-]{36})',path): raise ValueError('Unsupported action')
     data=None if payload is None else json.dumps(payload,allow_nan=False).encode()
     req=Request(base+path,data=data,headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
     with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=12) as r:
         result=json.loads(r.read(524288))
-    if path=='/api/draft':
+    if path in ('/api/draft','/api/plan'):
         if result.get('proposal_id')!=payload['proposal_id'] or result.get('mode')!=payload['mode'] or not re.fullmatch(re.escape(base)+r'/review/[A-Za-z0-9_-]{43}',result.get('confirm_url','')):
             raise ValueError('Unexpected confirmation link')
     return result
@@ -34,7 +34,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--cloud',action='store_true',help='Explicit HTTPS mode only. Default: Windows local pairing.')
     sub=parser.add_subparsers(dest='cmd',required=True)
-    for k in ['quote','market']: sub.add_parser(k)
+    for k in ['quote','market','inspect']: sub.add_parser(k)
     sub.add_parser('receipt').add_argument('id',type=uuid.UUID)
     d=sub.add_parser('draft')
     d.add_argument('--session',required=True)
@@ -42,9 +42,22 @@ def main():
     d.add_argument('--symbol',required=True); d.add_argument('--side',required=True,choices=['BUY','SELL'])
     for key in ('volume','sl','tp','reference_price'):
         d.add_argument('--'+key.replace('_','-'),type=float,required=True)
+    plan=sub.add_parser('plan')
+    plan.add_argument('--session',required=True)
+    plan.add_argument('--mode',required=True,choices=['DEMO','LIVE'])
+    plan.add_argument('--symbol',required=True)
+    plan.add_argument('--side',required=True,choices=['BUY','SELL'])
+    plan.add_argument('--method',choices=['swing','atr'])
+    for key in ('volume','sl','tp','rr','atr','risk-share'):
+        plan.add_argument('--'+key,type=float)
     a=vars(parser.parse_args()); cmd=a.pop('cmd'); cloud=a.pop('cloud')
     try:
-        if cmd=='draft':
+        if cmd=='plan':
+            rule={k:a.pop(k) for k in ('volume','sl','tp','rr','method','atr','risk_share')}
+            a['rule']={k:v for k,v in rule.items() if v is not None}
+            a['proposal_id']=str(uuid.uuid4())
+            result=call('/api/plan',a,cloud=cloud)
+        elif cmd=='draft':
             a['proposal_id']=str(uuid.uuid4())
             result=call('/api/draft',a,cloud=cloud)
         elif cmd=='receipt': result=call('/api/receipt/'+str(a['id']),cloud=cloud)

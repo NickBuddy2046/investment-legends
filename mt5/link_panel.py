@@ -30,7 +30,7 @@ class Panel:
         self.events=queue.Queue(); self.busy=False
         desk.bridge.close(); desk.invalidate(); desk.ensure_connection()
         w=self.w=tk.Toplevel(desk.root); w.transient(desk.root); w.grab_set()
-        w.title('Investment Legends · 對話確認連結'); w.geometry('740x660')
+        w.title('Investment Legends · 對話確認連結'); w.geometry('750x675')
         w.protocol('WM_DELETE_WINDOW',self.close)
         f=ttk.Frame(w,padding=16); f.pack(fill='both',expand=True)
         ttk.Label(f,text='AI 工單  /  本人確認  /  MT5 市價開倉',font=('Segoe UI',15,'bold')).pack(anchor='w')
@@ -38,6 +38,8 @@ class Panel:
         self.live=tk.BooleanVar(value=False)
         self.real=ttk.Checkbutton(f,text='另行啟用 LIVE 真倉（涉及真實資金，每次配對須重新啟用）',variable=self.live)
         self.real.pack(anchor='w')
+        self.council=tk.BooleanVar(value=False)
+        ttk.Checkbutton(f,text='四大天王試算 · 允許按市場結構或波幅計止損、按本地風控計手數，每筆仍需本人確認',variable=self.council).pack(anchor='w')
         self.kind=tk.StringVar(value='local')
         for key,label in [('local','本機自動配對（推薦）· 同一 Windows 用戶的 AI 及 MT5，免填網址、免設 HTTPS'),('quick','進階 · 雲端 Demo 測試，須安裝 cloudflared'),('fixed','固定 HTTPS · 將專用網域反向代理至 http://127.0.0.1:8766，保留原 Host')]:
             ttk.Radiobutton(f,text=label,variable=self.kind,value=key).pack(anchor='w',pady=2)
@@ -56,8 +58,11 @@ class Panel:
             ttk.Button(row,text='顯示',command=lambda a=label,b=v:self.show(a,b)).pack(side='left')
         self.help=tk.StringVar()
         ttk.Label(f,textvariable=self.help,wraplength=690).pack(anchor='w',pady=5)
-        self.review=ttk.Button(f,text='在本機瀏覽器開啟待確認工單',state='disabled',command=self.open_review)
-        self.review.pack(fill='x',pady=3)
+        row=ttk.Frame(f); row.pack(fill='x',pady=3)
+        self.review=ttk.Button(row,text='在本機瀏覽器開啟待確認工單',state='disabled',command=self.open_review)
+        self.review.pack(side='left',fill='x',expand=True)
+        self.cancel=ttk.Button(row,text='取消待確認工單',state='disabled',command=self.cancel_pending)
+        self.cancel.pack(side='right',padx=5)
         def select(*_):
             local=self.kind.get()=='local'
             if self.kind.get()=='fixed': url_entry.pack(before=self.button,fill='x',pady=3)
@@ -69,6 +74,15 @@ class Panel:
         self.kind.trace_add('write',select); select()
         ttk.Button(f,text='立即停止接單並關閉',command=self.close).pack(fill='x',pady=4)
         self.timer=w.after(250,self.poll)
+    def cancel_pending(self):
+        s=self.session
+        if not s or not s.lock.acquire(False): return
+        try:
+            s.expire()
+            for item in s.items.values():
+                if item.state=='PENDING':
+                    item.state='CANCELLED'; item.nonce=''
+        finally: s.lock.release()
     def open_review(self):
         s=self.session
         if not s or not s.local or not s.lock.acquire(False): return
@@ -103,9 +117,12 @@ class Panel:
             label=f'{mode} {a.login}'
             warning='真實資金可能損失。' if mode=='LIVE' else '只限模擬帳戶。'
             notice='只限同一電腦。會授權同一 Windows 用戶的程式查行情和建立草案。請勿讓 AI 操控確認頁或工作台。' if kind=='local' else '僅使用可信專用網域。代理服務可接觸行情、帳戶預覽及批准資料。'
+            council=self.council.get()
+            notice+='\n四大天王試算'+('已開啟。AI 可選擇止損方式、目標倍數及風險份額。' if council else '已關閉。')
+            notice+=f' 點差上限 {limits.max_spread_price} / 偏離 {limits.max_drift_price}（價格差額）'
             response=simpledialog.askstring('本機啟用授權',f'{warning}\n{label} · {a.server} · {a.currency}\n{limits.symbol} · 上限 {limits.max_volume} lots · 風險 {limits.risk_pct}%\n{origin if kind!="quick" else "臨時公開 HTTPS 測試"}\n{notice}\n每次在連結頁親自確認後，電腦會自動送單。\n如你獲授權分享行情及同意以上設定，請輸入 {label}',parent=self.w)
             if response is None: return
-            s=Session(self.desk.api,b,limits,self.desk.journal,origin,response)
+            s=Session(self.desk.api,b,limits,self.desk.journal,origin,response,council=council)
             self.session=s
             server=create_server(s,host='127.0.0.1',port=18766 if s.local else 8766,threads=3,clear_untrusted_proxy_headers=not s.local,connection_limit=24,
                 channel_timeout=20,max_request_body_size=4096,max_request_header_size=8192,expose_tracebacks=False)
@@ -150,6 +167,7 @@ class Panel:
                 if self.tunnel: require(self.tunnel.process.poll() is None,'Tunnel closed')
                 last=next(reversed(s.items.values()),None)
                 state=last.state if last else '等待工單'
+                self.cancel.configure(state='normal' if state=='PENDING' else 'disabled')
                 self.review.configure(state='normal' if s.local and state=='PENDING' else 'disabled')
                 self.status.set(f'{s.mode} 已啟動 · {s.b.account.login} · {s.symbol} · {state} · 剩餘 {max(0,int(s.deadline-time.monotonic()))} 秒')
             except Exception:
