@@ -8,7 +8,7 @@ from guidance import explain,issue
 
 
 def environment():
-    checks=['四大天王    /    7.4 RC8    ·    本機環境檢查']
+    checks=['四大天王    /    7.4 RC9    ·    本機環境檢查']
     ok=(3,10)<=sys.version_info[:2]<=(3,14) and struct.calcsize('P')==8 and sys.platform=='win32'
     checks.append('Python    '+('符合 Windows x64 要求' if ok else '請安裝 Windows x64 Python 3.10–3.14'))
     for name,pinned in [('tkinter',None),('MetaTrader5','5.0.6231'),('waitress','3.0.2')]:

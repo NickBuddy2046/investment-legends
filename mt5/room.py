@@ -6,9 +6,10 @@ from quick_mcp import Gateway, MEETING, VOTE, tool, IDENTITIES, credential
 from roundtable import ROLES
 from trade_core import require, TradeError
 
-GOALS=('RESEARCH','PLAN','BUY','SELL','DRILL_BUY','DRILL_SELL')
+GOALS=('RESEARCH','PLAN','BUY','SELL','DRILL_BUY','DRILL_SELL','REPLAY_BUY','REPLAY_SELL','DIRECT_BUY','DIRECT_SELL')
+FIND=tool('room_find','Find broker symbol names. No prices or order.',dict(term=dict(type='string',maxLength=40),mode=dict(type='string',enum=['DEMO','LIVE'])),True)
 SCAN=tool('room_scan','Open a single local meeting using anonymous data.',
-          dict(asset=dict(type='string',maxLength=40),goal=dict(type='string',enum=list(GOALS)),
+          dict(asset=dict(type='string',maxLength=41),goal=dict(type='string',enum=list(GOALS)),
                mode=dict(type='string',enum=['DEMO','LIVE'])),False)
 BRIEF=tool('room_brief','Read the same broker snapshot as the other analysts.',dict(meeting=MEETING),True)
 CAST=tool('room_vote','Vote on the exact contract locked to this meeting.',
@@ -28,21 +29,42 @@ class Room(Gateway):
         self.consumed=False
 
     def tools(self,role):
-        if role is None: return [SCAN,TALLY]
+        if role is None: return [SCAN,TALLY]+([FIND] if hasattr(self.quick,'select') else [])
         return [PREPARE] if role=='trader' else ([BRIEF,CAST] if role in ROLES else [])
 
     def dispatch(self,name,args,role):
         q,b=self.quick,self.ballot
+        if name=='room_find':
+            from market_room import lookup
+            q.check()
+            require(args['mode']==q.b.mode,'Wrong account mode')
+            return lookup(q.source,q.b,args['term'])
         if name=='room_scan':
             require(args['mode']==q.b.mode,'Wrong account mode')
             goal=args['goal']
-            drill=goal.startswith('DRILL_')
+            require(not goal.startswith('DIRECT_') or hasattr(q,'select'),'Multi-market mode required')
+            replay=goal.startswith('REPLAY_')
+            require(not replay or hasattr(q,'replay_example'),'Historical replay unavailable')
+            drill=goal.startswith(('DRILL_','REPLAY_'))
             require(not drill or (q.classroom and q.b.mode=='DEMO'),'Rehearsal requires preview-only mode')
             require(not b.meeting or self.consumed or time.monotonic()>=b.until,'Meeting in progress')
+            require(not q.pending,'已有待核對預覽')
             self.ready_side=None
             self.consumed=False
             self.goal=goal
-            data=b.start(args['asset'])
+            if hasattr(q,'select'):
+                try:
+                    choices=q.select(args['asset'],goal)
+                    if choices is not None:
+                        self.consumed=True
+                        return choices
+                    data=b.start(q.symbol)
+                except Exception:
+                    q.unselect()
+                    self.consumed=True
+                    raise
+            else:
+                data=b.start(args['asset'])
             # Hex is safe to quote in channel messages and has no Markdown punctuation.
             b.meeting=secrets.token_hex(12)
             data.pop('asset',None)
@@ -59,7 +81,8 @@ class Room(Gateway):
                 return dict({k:v for k,v in deepcopy(b.base).items() if k!='asset'},meeting=mid,role=role)
             require(role in self.readers,'Read the original meeting first')
             return b.vote(role,symbol=b.base['symbol'],**args)
-        drill=self.goal.startswith('DRILL_')
+        replay=self.goal.startswith('REPLAY_')
+        drill=self.goal.startswith(('DRILL_','REPLAY_'))
         if name=='room_tally':
             require(not b.final_id,'Already tallied')
             if set(b.votes)!=set(ROLES):
@@ -70,9 +93,32 @@ class Room(Gateway):
                     require(q.classroom and q.b.mode=='DEMO','Read-only only')
                     current=q.market()
                     b.check(mid)
+                    if replay: require(b.base==current,'Historical replay changed')
                     b.final_id='example'
-                    result=dict(current,status='EXAMPLE_ONLY',votes={r:v['stance'] for r,v in b.votes.items()})
+                    result=dict(current,status='HISTORICAL_REPLAY_ONLY' if replay else 'EXAMPLE_ONLY',votes={r:v['stance'] for r,v in b.votes.items()})
                     self.ready_side=self.goal.split('_')[1]
+                elif self.goal.startswith('DIRECT_'):
+                    # The four votes are never rewritten. An explicit user direction
+                    # has its own label and still requires local review and risk checks.
+                    self.ready_side=self.goal.split('_')[1]
+                    current=q.market(self.ready_side)
+                    q.compare(b.base,current)
+                    b.check(mid)
+                    b.final_id=secrets.token_urlsafe(18)
+                    b.allowed=self.ready_side
+                    q.scans.clear()
+                    q.scans[b.final_id]=(b.until-180,deepcopy(b.base))
+                    result=dict(current,status='USER_DIRECTED',votes={r:v['stance'] for r,v in b.votes.items()})
+                elif self.goal in ('PLAN','BUY','SELL') and hasattr(q,'select') and (
+                        len({v['stance'] for v in b.votes.values()})>1 or
+                        any(v['stance']=='WAIT' for v in b.votes.values())):
+                    b.final_id='no-consensus'
+                    q.verify()
+                    result=dict(deepcopy(b.base),status='WAIT',votes={r:v['stance'] for r,v in b.votes.items()})
+                elif self.goal=='RESEARCH' and hasattr(q,'select'):
+                    b.final_id='research'
+                    q.verify()
+                    result=dict(deepcopy(b.base),status='RESEARCH_ONLY',votes={r:v['stance'] for r,v in b.votes.items()})
                 else:
                     result=b.tally(mid)
                     result.pop('scan_id',None)
@@ -85,6 +131,8 @@ class Room(Gateway):
                     self.consumed=True
                     q.scans.clear()
                 q.record('VOTE '+result['status'])
+                if self.goal.startswith('DIRECT_'):
+                    result['objections']={r:v['risk'] for r,v in b.votes.items() if v['stance']!=self.ready_side}
                 return dict(result,meeting=mid,mode=q.b.mode,preview_side=self.ready_side,submitted=False)
             except Exception:
                 self.consumed=True
@@ -94,6 +142,8 @@ class Room(Gateway):
                 and args['mode']==q.b.mode and b.base['symbol']==q.symbol and b.final_id,
                 'Meeting, symbol, direction or mode mismatch')
         self.consumed=True
+        if replay:
+            return q.replay_example(mid,self.ready_side)
         if not drill:
             opts=dict(mode=q.b.mode,side=self.ready_side,symbol=q.symbol,scan_id=b.final_id,
                       method='swing',risk_share=.5,rr=2)

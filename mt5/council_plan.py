@@ -45,6 +45,10 @@ def diagnostics(api, symbol):
 
 def structure(api, symbol, now):
     bars = api.copy_rates_from_pos(symbol,api.TIMEFRAME_M15,1,21)
+    return summarize(bars,now)
+
+
+def summarize(bars,now):
     require(bars is not None and len(bars)==21, 'Need 21 completed M15 bars in MT5')
     rows = []
     for bar in bars:

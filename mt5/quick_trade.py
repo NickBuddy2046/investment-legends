@@ -150,7 +150,7 @@ class Quick:
         require(i.visible,'請先在 MT5 市場報價顯示已選代號')
         bars=structure(self.api,self.symbol,utc_now())
         bid,ask,tick=tick_data(self.api.symbol_info_tick(self.symbol),utc_now())
-        require(ask-bid<=self.limits.max_spread_price+1e-10,'點差超限，暫停預覽')
+        require(getattr(self,'research',False) or ask-bid<=self.limits.max_spread_price+1e-10,'點差超限，暫停預覽')
         self.check()
         return dict(symbol=self.symbol,asset=self.asset,bid=bid,ask=ask,tick_at=stamp(tick),
                     tick_size=i.trade_tick_size,contract_size=i.trade_contract_size,

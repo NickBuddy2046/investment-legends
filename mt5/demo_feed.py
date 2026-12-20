@@ -53,28 +53,40 @@ def sample_offset(read,wall=time.time,elapsed=time.monotonic,sleep=time.sleep):
 
 
 class DemoFeed:
-    def __init__(self,api,binding):
+    def __init__(self,api,binding,selected=None):
         self.base=api
         self.binding=binding
+        self.instrument=selected.name if selected is not None else SYMBOL
+        if selected is not None:
+            from quick_trade import contract
+            require(binding.mode=='DEMO' and binding.account.server==SERVER,'Q05 unrecognized server')
+            self.expected=contract(selected)
+        else:
+            self.expected=None
         self.check()
-        self.offset,self.last=sample_offset(lambda:api.symbol_info_tick(SYMBOL))
+        self.offset,self.last=sample_offset(lambda:api.symbol_info_tick(self.instrument))
         self.check()
         self.wall=time.time()
         self.mono=time.monotonic()
-        tick_data(self.symbol_info_tick(SYMBOL),utc_now())
-        structure(self,SYMBOL,utc_now())
+        tick_data(self.symbol_info_tick(self.instrument),utc_now())
+        structure(self,self.instrument,utc_now())
 
     def __getattr__(self,key):
         return getattr(self.base,key)
 
     def check(self):
         connected_account(self.base,binding=self.binding)
-        require(matches_profile(self.binding,self.base.symbol_info(SYMBOL)),'合約規格有變')
+        current=self.base.symbol_info(self.instrument)
+        if self.expected is None:
+            require(matches_profile(self.binding,current),'合約規格有變')
+        else:
+            from quick_trade import contract
+            require(current and not current.custom and contract(current)==self.expected,'合約規格有變')
         if 'wall' in self.__dict__:
             require(abs(time.time()-self.wall-(time.monotonic()-self.mono))<2,'Q05 clock changed')
 
     def symbol_info_tick(self,symbol):
-        require(symbol==SYMBOL,'合約規格有變')
+        require(symbol==self.instrument,'合約規格有變')
         self.check()
         tick=self.base.symbol_info_tick(symbol)
         ms=stamp_ms(tick)
@@ -86,7 +98,7 @@ class DemoFeed:
         return result
 
     def copy_rates_from_pos(self,symbol,tf,pos,count):
-        require(symbol==SYMBOL and tf==self.base.TIMEFRAME_M15 and pos==1 and count==21,'M15 only')
+        require(symbol==self.instrument and tf==self.base.TIMEFRAME_M15 and pos==1 and count==21,'M15 only')
         self.check()
         rows=self.base.copy_rates_from_pos(symbol,tf,pos,count)
         require(rows is not None and len(rows)==count,'M15 history unavailable')
@@ -96,7 +108,7 @@ class DemoFeed:
 
     def order_send(self,request):
         self.check()
-        require(not getattr(self.base,'classroom_only',False) and request.get('symbol')==SYMBOL,
+        require(not getattr(self.base,'classroom_only',False) and request.get('symbol')==self.instrument,
                 'Demo contract mismatch')
         return self.base.order_send(request)
 

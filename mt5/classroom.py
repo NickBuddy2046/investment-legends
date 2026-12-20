@@ -49,7 +49,7 @@ class Classroom:
         self.api=self.api_class(api)
         self.conn_path=None
         self.journal=Journal(Path(os.environ['LOCALAPPDATA'])/'InvestmentLegends'/'demo-attempts.sqlite3')
-        root.title('四大天王   |   MT5 交易工作台     ·     7.4 RC8' if self.workstation else 'Investment Legends   /   Demo 交易   ·   7.4 RC8' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC8')
+        root.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9' if self.workstation else 'Investment Legends   /   Demo 交易   ·   7.4 RC9' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC9')
         root.protocol('WM_DELETE_WINDOW',self.close)
         outer=ttk.Frame(root,padding=22)
         outer.pack(fill='both',expand=True)
@@ -69,13 +69,13 @@ class Classroom:
         form=ttk.Frame(outer)
         form.pack(fill='x')
         self.limits={}
-        for j,(key,name,seed) in enumerate([('symbol','標的','BTC'),('risk_pct','淨值風險上限 %','0.5'),('max_volume','最大手數','0.01'),('max_spread_price','最大點差（價格）','0.50'),('max_drift_price','最大偏離（價格）','0.50'),('cost_buffer','成本緩衝（帳戶幣別）','1.00')]):
+        for j,(key,name,seed) in enumerate([('symbol','手動標的（可留空）' if self.workstation else '標的','' if self.workstation else 'BTC'),('risk_pct','淨值風險上限 %','0.5'),('max_volume','最大手數','0.01'),('max_spread_price','最大點差（價格）','0.50'),('max_drift_price','最大偏離（價格）','0.50'),('cost_buffer','成本緩衝（帳戶幣別）','1.00')]):
             v=self.limits[key]=tk.StringVar(value=seed)
             col=j%2*2
             ttk.Label(form,text=name).grid(row=j//2,column=col,sticky='w',pady=4)
             ttk.Entry(form,width=12,textvariable=v).grid(row=j//2,column=col+1,padx=(8,22),sticky='we')
         ttk.Label(outer,text='保證金上限為可用額的 25%　·　偏離估算另計 10 points').pack(anchor='w',pady=6)
-        ttk.Button(outer,text='連接 MT5    →    掃描券商合約' if self.workstation else '連接 Demo 並核對合約  →',command=self.open).pack(fill='x',pady=10)
+        ttk.Button(outer,text='連接 MT5    →    交易室可隨時轉換標的' if self.workstation else '連接 Demo 並核對合約  →',command=self.open).pack(fill='x',pady=10)
         self.msg=tk.StringVar(value='不需要提供密碼。投影前請關閉 MT5 帳戶及插件密鑰畫面。')
         ttk.Label(outer,textvariable=self.msg,wraplength=590,foreground='#065b65').pack(anchor='w')
         self.detect()

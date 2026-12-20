@@ -19,6 +19,9 @@ class QuickPanel:
         self.desk=desk
         self.workspace=getattr(desk,'workstation',False)
         self.bound=desk.api.binding if self.workspace else None
+        self.room_answer=None
+        self.room_epoch=-1
+        self.shown_example=None
         self.local_room=False
         self.readonly=False
         self.live_opt=tk.BooleanVar(value=False)
@@ -46,7 +49,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC8')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -60,7 +63,7 @@ class QuickPanel:
                 self.opt_button.pack(anchor='w',pady=4)
         else:
             ttk.Label(f,text='03   核對合約   /   教學模式不送單' if self.classroom else '快速交易  /  先核對券商合約',font=('Segoe UI',15,'bold')).pack(anchor='w')
-        ttk.Label(f,text='輸入 BTC、黃金、外匯貨幣對，其他商品請用完整券商代號。').pack(anchor='w',pady=4)
+        ttk.Label(f,text='交易室按每次提問掃描標的。下方輸入欄只供手動預檢或單一合約模式。' if self.workspace else '輸入券商代號、黃金或外匯貨幣對。').pack(anchor='w',pady=4)
         top=ttk.Frame(f); top.pack(fill='x')
         self.entry=ttk.Entry(top,textvariable=self.asset,width=20)
         self.entry.pack(side='left')
@@ -118,6 +121,9 @@ class QuickPanel:
         self.label=tk.Label(box,textvariable=self.detail,font=('Segoe UI',11,'bold'),anchor='w',
                             wraplength=605,justify='left',height=8)
         self.label.pack(anchor='w',fill='x')
+        self.dissent=tk.StringVar()
+        self.minder=ttk.Label(box,textvariable=self.dissent,wraplength=608,foreground='#943913')
+        self.minder.pack(anchor='w')
         ttk.Label(box,textvariable=self.clock).pack(anchor='w')
         row=ttk.Frame(f); row.pack(fill='x')
         ttk.Button(row,text='結束配對',command=self.close).pack(side='left')
@@ -245,6 +251,10 @@ class QuickPanel:
             require(Path(b.path).resolve()==Path(d.conn_path).resolve().parent,'Wrong terminal')
             if self.workspace: require(b==self.bound,'Bound account changed')
             self.binding=b
+            if self.workspace and not self.asset.get().strip():
+                self.status.set('已連接 MT5。請選擇交易室模式，毋須預選商品。')
+                self.detail.set('在交易室向首席投資官提問。每輪只使用本次指定的標的。')
+                return
             items=discover(d.api,b,self.asset.get())
             self.options=list(items.values())
             names=[f'{i.name}  |  {i.currency_base}/{i.currency_profit}  |  合約 {i.trade_contract_size:g}  |  最小 {i.volume_min:g} 手  |  {i.description}' for i in self.options]
@@ -279,8 +289,8 @@ class QuickPanel:
     def start(self,*,room=False,readonly=False):
         if self.gateway: return
         try:
-            require(0<=self.combo.current()<len(self.options),'請掃描並選擇一個合約')
-            i=self.options[self.combo.current()]
+            if not room: require(0<=self.combo.current()<len(self.options),'請掃描並選擇一個合約')
+            i=None if room else self.options[self.combo.current()]
             b=self.binding
             limits=self.desk.get_limits()
             require(not self.demo_orders or (b.mode=='DEMO' and not self.live.get()),'只接受 Demo')
@@ -294,25 +304,27 @@ class QuickPanel:
             require(not readonly or (room and b.mode=='DEMO'),'Demo rehearsal only')
             if room:
                 from room import Room
-                notice+='\n授權同一 Windows 使用者下的本機程式查本合約匿名行情、投票及要求預覽。\n僅在可信電腦使用，六個角色共用 Windows 身份。'
+                from market_room import MarketQuick
+                notice+='\n授權同一 Windows 使用者下的本機程式按每輪指定標的查匿名行情、投票及要求預覽。\n僅在可信電腦使用，六個角色共用 Windows 身份。'
             strict=room or (self.plugin.get() and self.strict.get())
-            notice+='\n六人協作，四席同向後只准首席交易官請求預覽。手動預覽停用。' if strict else '\n未啟用四席核票。'
+            notice+='\n六人協作，分析單須四席同向。明確指定方向可另作本人指示單，顯示分歧。每張單均須本人確認。' if room else '\n六人協作，四席同向後只准首席交易官請求預覽。手動預覽停用。' if strict else '\n未啟用四席核票。'
             notice+='\n最近 200 項研究文字與預覽保存在本機。請勿填寫私隱。'
             if readonly:
                 if not messagebox.askokcancel('OpenBot 交易室 · 只試算',
-                    f'{i.name}  ·  只分享匿名行情及合約規格。\n只試算，無送單功能。限同機可信任程式。\n指定方向演練不代表研究共識。',parent=self.w): return
+                    f'多標的  ·  按每次提問選合約，可加入市場報價，只分享匿名行情及合約規格。\n只試算，無送單功能。限同機可信任程式。\n指定方向演練不代表研究共識。',parent=self.w): return
                 answer=label
             elif self.classroom:
                 require(b.mode=='DEMO' and not self.live.get(),'教學模式只接受 Demo')
                 if not messagebox.askokcancel('啟用教學預覽',f'只供 Demo 試算，沒有送單功能。\n{i.name} · 合約 {i.trade_contract_size} · {i.currency_profit}\n會加入市場報價。{notice}',parent=self.w): return
                 answer=label
             else:
+                scope='多標的  ·  涵蓋帳戶內符合條件的合約，每張單須本人核對完整代號。點差與偏離另限 50 points。' if room else f'{i.name}  {i.description}\n合約大小 {i.trade_contract_size} · 報價盈虧幣別 {i.currency_profit}'
                 answer=simpledialog.askstring('本人啟用 · 最長 8 小時',
-                f'{notice}\n{label} · {b.account.server} · {b.account.currency}\n{i.name}  {i.description}\n合約大小 {i.trade_contract_size} · 報價盈虧幣別 {i.currency_profit}\n'
+                f'{notice}\n{label} · {b.account.server} · {b.account.currency}\n{scope}\n'
                 f'手數上限 {limits.max_volume} · 風險上限 {limits.risk_pct}%\n點差上限 {limits.max_spread_price} · 偏離上限 {limits.max_drift_price}\n'
                 f'會將所選合約加入市場報價。每次本人按確認才送單。\n同意請輸入 {label}',parent=self.w)
             if answer is None: return
-            if matches_profile(b,i): self.checking()
+            if not room and matches_profile(b,i): self.checking()
             api=self.desk.api
             if readonly:
                 from dataclasses import replace
@@ -320,14 +332,18 @@ class QuickPanel:
                 api.lock()
                 api=ProbeAPI(api,b)
                 limits=replace(limits,max_volume=min(.01,limits.max_volume))
-            q=Quick(api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom or readonly)
             if room:
+                self.desk.api.lock()
+                q=MarketQuick(api,b,limits,self.desk.journal,answer,readonly=readonly)
                 g=Room(q)
+                self.room_answer=answer if not readonly else None
+                self.asset.set('')
             else:
+                q=Quick(api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom or readonly)
                 seats={r:credential(role=r) for r in TEAM} if strict else None
                 token=credential(role='cio') if strict else (credential() if self.plugin.get() else '')
                 g=Gateway(q,token,seats)
-            if self.workspace and not readonly:
+            if self.workspace and not readonly and not room:
                 self.desk.api.enable(b,i.name,answer,self.live_opt.get())
             if room or self.plugin.get():
                 from waitress import create_server
@@ -353,7 +369,9 @@ class QuickPanel:
             who='教學 Demo' if self.classroom else f'{label} · {b.account.server}'
             self.status.set(('' if self.workspace else who+' · ')+q.symbol+'   /   '+('OpenBot 本機插件已啟動' if self.server else '本機模式'))
             if room:
-                self.status.set(q.symbol+'   /   OpenBot 交易室已連接 · '+('只試算，無送單功能' if readonly else '須本人最後確認'))
+                self.status.set('多標的   /   OpenBot 交易室已連接 · '+('只試算，無送單功能' if readonly else '須本人最後確認'))
+                self.detail.set('等待提問   ·   每輪重新掃描券商合約，毋須重新連線。')
+                return
             self.detail.set('已啟用，等待預覽。'+(f'  已核對券商時間差 {q.api.offset} 秒。' if matches_profile(b,i) else ''))
         except Exception as e:
             if self.workspace and not self.gateway:
@@ -376,6 +394,7 @@ class QuickPanel:
 
     def clear(self):
         self.view=None
+        self.dissent.set('')
         self.send.configure(state='disabled',text='等待預覽')
         self.clock.set('')
 
@@ -392,18 +411,26 @@ class QuickPanel:
         self.label.configure(fg='#ad1425' if mode=='LIVE' else '#113d58')
         method='M15 結構' if rule['method']=='swing' else f"ATR × {rule['atr']}"
         who='教學 Demo  ·  無送單功能' if self.classroom else f'{mode}  ·  {v.account.login}  ·  {v.account.server}'
+        direction='買入' if t['side']=='BUY' else '賣出'
         self.detail.set(('' if self.workspace else who+'\n')+
-            f"{t['symbol']}   {t['side']}   {t['volume']} 手  ·  市價參考 {v.price:.12g}\n"
-            f"SL {t['sl']:.12g}     TP {t['tp']:.12g}   ·   {method}  目標 {rule['rr']:g}R\n"
+            f"{t['symbol']}   {direction} {t['side']}   {t['volume']} 手  ·  市價參考 {v.price:.12g}\n"
+            f"合約 {q.signature[4]:g}  ·  最小手數 {q.signature[6]:g}  ·  步進 {q.signature[7]:g}\n"
+            f"止損 SL {t['sl']:.12g}     止盈 TP {t['tp']:.12g}   ·   {method}  目標 {rule['rr']:g}R\n"
             f"估算損失 {v.risk_estimate:.2f} {v.account.currency}  /  預算 {v.risk_budget*rule['risk_share']:.2f}\n"
             f"保證金 {v.margin:.2f}  ·  點差 {v.spread:.10g}  ·  偏離上限 {v.limits.max_drift_price:g}\n"
             f"核對時間 {v.checked_at:%H:%M:%S} UTC  ·  尚未送單")
+        if self.local_room and self.gateway.goal.startswith('DIRECT_'):
+            names=dict(simons='量化',livermore='趨勢',dalio='宏觀',buffett='價值')
+            votes=self.gateway.ballot.votes
+            warnings=[names[r]+'（'+('觀望' if v['stance']=='WAIT' else '反向')+'）'+v['risk'][:45] for r,v in votes.items() if v['stance']!=t['side']]
+            self.dissent.set('本人指示單 · '+('未獲一致支持，請核對風險\n'+'\n'.join(warnings) if warnings else '四席同向'))
+            self.status.set('請核對本人指定方向及合約，未送單。')
         if self.readonly:
             prefix='指定方向演練，並非投票建議' if self.gateway.goal.startswith('DRILL_') else '只試算'
             self.status.set(q.symbol+'   /   '+prefix+' · 無送單功能')
         if not self.classroom and not self.readonly:
             action='確認真倉送出' if mode=='LIVE' else '確認送出'
-            self.send.configure(state='disabled',text=f"{action} {t['side']}" if self.workspace else f"確認送出 {mode} {t['side']}")
+            self.send.configure(state='disabled',text=f"{action} · {direction} {t['symbol']}" if self.workspace else f"確認送出 {mode} {t['side']}")
         self.ready=time.monotonic()+1
         self.w.deiconify()
         self.w.lift()
@@ -431,11 +458,36 @@ class QuickPanel:
             try:
                 q=g.quick
                 ballot=g.ballot
+                if self.local_room and self.room_epoch!=q.epoch:
+                    self.room_epoch=q.epoch
+                    self.shown_example=None
+                    self.pick.set(q.symbol)
+                    self.clear()
+                    if self.readonly: self.send.configure(text='只試算 · 禁止送單')
+                    if q.symbol:
+                        self.status.set(q.symbol+'  /  '+('歷史回放 · 禁止送單' if q.historical else '只試算 · 禁止送單' if self.readonly else '須本人最後確認'))
+                        self.detail.set(f'{q.symbol}   ·   合約大小 {q.signature[4]:g}    最小 {q.signature[6]:g} 手    步進 {q.signature[7]:g}\n本輪核票中，等待首席投資官彙總。')
+                    else:
+                        self.status.set('多標的交易室已連接。請指定本輪標的。')
+                        self.detail.set('等候新一輪。沒有待確認工單。')
+                if self.local_room and q.example and self.shown_example is not q.example:
+                    self.shown_example=q.example
+                    sym,side,ts,price,vol,sl,tp=q.example
+                    self.detail.set(f'歷史回放    {sym}    {side}    {vol:g} 手\nMT5 原始報價時間   {ts}\n歷史參考 {price:.12g}    止損 {sl:.12g}    止盈 {tp:.12g}\n已收 M15 結構    2R    只作教學，未作券商送單預檢。')
+                    self.status.set('歷史回放 · 非即時行情 · 禁止送單')
+                    self.previewed=True
+                    self.w.lift()
                 hint='未啟用四席核票'
                 if ballot:
                     left=max(0,int(ballot.until-time.monotonic()))
                     hint='四席核票   '+str(len(ballot.votes))+'/4   ·   '+(str(left)+' 秒' if left else '等待新一輪')
-                    if ballot.final_id:
+                    if self.local_room and q.example:
+                        hint='四席核票 4/4  ·  歷史回放完成'
+                    elif self.local_room and ballot.final_id and not q.pending and g.consumed:
+                        hint+='   /   '+('僅研究' if g.goal=='RESEARCH' else '已結束')
+                        if not g.ready_side and q.symbol:
+                            self.detail.set(q.symbol+'  ·  '+('研究完成' if g.goal=='RESEARCH' else '未符合方向或共識條件')+'，沒有待確認工單。')
+                    elif ballot.final_id:
                         hint+='   /   '+(ballot.allowed or '觀望')
                         if left and ballot.allowed and 'trader' in g.seats:
                             hint+=' · '+('待本人核對' if q.pending else ('等首席交易官' if q.scans else '請重新分析'))
@@ -486,7 +538,15 @@ class QuickPanel:
             shown=self.view
             self.clear()
             try:
-                result=self.gateway.quick.approve_here(shown)
+                if self.local_room:
+                    q=self.gateway.quick
+                    require(q.pending and q.pending[0] is shown and q.symbol==shown.ticket['symbol']
+                            and self.pick.get()==q.symbol and not q.classroom and not q.historical and not q.research,'合約規格有變')
+                    self.desk.api.enable(q.b,q.symbol,self.room_answer,self.live_opt.get())
+                try:
+                    result=self.gateway.quick.approve_here(shown)
+                finally:
+                    if self.local_room: self.desk.api.lock()
                 state=result['state']
                 title={'DONE':'已收到成交回執，請核對持倉與 SL/TP','PARTIAL':'部分成交，未成交餘額勿重送','UNKNOWN':'未能確認結果，請查持倉及歷史','PLACED':'已受理，仍待核對成交','REJECTED':'遭拒絕，請核對回報碼'}.get(state,'請核對紀錄')
                 self.code='R04' if state in ('PARTIAL','UNKNOWN','PLACED') else 'OK'
@@ -497,6 +557,7 @@ class QuickPanel:
                 self.detail.set('已停止，請先查 MT5 及本機紀錄，切勿重送。\n'+str(e))
 
     def close(self):
+        self.room_answer=None
         if self.timer: self.w.after_cancel(self.timer)
         if self.gateway:
             self.gateway.enabled=False

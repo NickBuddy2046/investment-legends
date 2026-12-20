@@ -21,6 +21,8 @@ class WorkUI(unittest.TestCase):
         test_quick.broker(a)
         with patch.dict(os.environ,{'LOCALAPPDATA':str(self.dir)}),patch('classroom.running_terminals',return_value=[str(self.exe)]):
             d=Workstation(tk.Toplevel(self.root),a)
+        self.assertEqual(d.limits['symbol'].get(),'')
+        d.limits['symbol'].set('BTC')
         d.conn_path=str(self.exe)
         d.limits['max_spread_price'].set('2')
         d.ensure_connection()
@@ -62,6 +64,9 @@ class WorkUI(unittest.TestCase):
         from pathlib import Path
         from quick_mcp import ROLES
         p=self.panel('DEMO')
+        self.api.tick.ask=self.api.tick.bid+.5
+        p.asset.set('')
+        p.scan()
         with patch.object(p.w,'clipboard_clear'),patch.object(p.w,'clipboard_append') as copied:
             p.copy_channel()
         self.assertIn('desk.py',copied.call_args.args[0])
@@ -94,6 +99,41 @@ class WorkUI(unittest.TestCase):
             self.assertGreater(p.view.ticket['tp'],p.view.price)
             p.cancel()
             self.assertIsNone(p.view)
+
+    def test_user_directed_single_confirmation(self):
+        from quick_mcp import IDENTITIES, ROLES
+        import desk
+        p=self.panel('DEMO')
+        self.api.tick.ask=self.api.tick.bid+.5
+        p.asset.set('')
+        p.scan()
+        with patch('room.credential',side_effect=lambda role: str(IDENTITIES.index(role[5:]))*43), patch('waitress.create_server'), patch('quick_panel.simpledialog.askstring',return_value='DEMO 123456'):
+            p.start(room=True)
+        g=p.gateway
+        self.assertIsNotNone(g,p.status.get())
+        def call(*args):
+            role,name,params=desk.request(list(args))
+            return g.call(name,params,None if role=='cio' else role)
+        mid=call('buy','BTC')['meeting']
+        for r in ROLES:
+            call('brief',r,mid)
+            call('vote',r,mid,'WAIT','fact '+r,'too volatile','cost')
+        self.assertEqual(call('tally',mid)['status'],'USER_DIRECTED')
+        call('prepare',mid,'BUY','DEMO')
+        p.w.after_cancel(p.timer)
+        p.poll()
+        self.assertIn('too volatile',p.dissent.get())
+        self.assertIn('本人指示單',p.dissent.get())
+        self.assertFalse(self.api.sent)
+        self.assertIsNone(p.desk.api.enabled_symbol)
+        self.api.result.volume=p.view.ticket['volume']
+        self.api.result.price=p.view.price
+        p.ready=0
+        p.confirm()
+        p.confirm()
+        self.assertEqual(len(self.api.sent),1,p.detail.get())
+        self.assertEqual(self.api.sent[0]['symbol'],'BITCOIN')
+        self.assertIsNone(p.desk.api.enabled_symbol)
 
     def test_six_roles(self):
         from quick_mcp import IDENTITIES, ROLES

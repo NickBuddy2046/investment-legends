@@ -143,7 +143,7 @@ class Gateway:
         reply=dict(jsonrpc='2.0',id=data['id'])
         if method=='initialize':
             result=dict(protocolVersion=VERSION,capabilities=dict(tools=dict(listChanged=False)),
-                        serverInfo=dict(name='investment-legends',version='7.4.0-rc8'))
+                        serverInfo=dict(name='investment-legends',version='7.4.0-rc9'))
         elif method=='ping':
             result={}
         elif method=='tools/list':
@@ -168,6 +168,7 @@ class Gateway:
                             msg=hint
                             break
                 code=issue(e)
+                if code=='X00' and str(e)=='Invalid input': msg='Invalid arguments. Use an actual instrument and an explicit supported goal.'
                 if role in (None,'trader'):
                     self.problem=code
                 else:

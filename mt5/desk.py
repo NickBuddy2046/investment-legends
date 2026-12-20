@@ -9,7 +9,14 @@ from quick_mcp import HOST, PORT, local_pair, ROLES
 
 
 def request(argv):
+    # Plain-language routing lives in the private channel. Only fixed enums cross the bridge.
+    shortcuts={'research':'RESEARCH','plan':'PLAN','buy':'DIRECT_BUY','sell':'DIRECT_SELL',
+               'drill-buy':'DRILL_BUY','drill-sell':'DRILL_SELL','replay-buy':'REPLAY_BUY','replay-sell':'REPLAY_SELL'}
+    if len(argv) in (2,3) and argv[0] in shortcuts:
+        argv=['scan',argv[1],shortcuts[argv[0]],argv[2] if len(argv)==3 else 'DEMO']
     match argv:
+        case ['find',term,mode]:
+            return 'cio','room_find',dict(term=term,mode=mode.upper())
         case ['scan',asset,goal,mode]:
             return 'cio','room_scan',dict(asset=asset,goal=goal.upper(),mode=mode.upper())
         case ['brief',role,mid] if role in ROLES:

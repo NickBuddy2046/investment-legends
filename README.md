@@ -1,23 +1,25 @@
-# Investment Legends 四大天王 · v7.4 RC8
+# Investment Legends 四大天王 · v7.4 RC9
 
-**[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
+**[RC9 多標的交易室新手教學](OPENBOT.md)**　選擇交易室時可留空標的，連接後每次直接問。下文的預先選擇商品、單一合約及 MCP 設定只供舊模式。
+
+**[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
 
 
-**[四大天王 ｜ MT5 交易工作台及示範流程](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/WORKSTATION.md)**　統一入口 MT5-Workspace-Windows.cmd，安裝參數 --workstation。按 MT5 識別帳戶，真倉須另外本人啟用。舊版專用入口仍保留。
+**[四大天王 ｜ MT5 交易工作台及示範流程](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/WORKSTATION.md)**　統一入口 MT5-Workspace-Windows.cmd，安裝參數 --workstation。按 MT5 識別帳戶，真倉須另外本人啟用。舊版專用入口仍保留。
 
-**[RC8 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/STUDIO.md)**　開啟核票時必須按此指引設定六條獨立連線。首次設定兩位主管須用新憑證。
+**[RC9 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/STUDIO.md)**　開啟核票時必須按此指引設定六條獨立連線。首次設定兩位主管須用新憑證。
 
 ## 開課由這裏開始
 
-**[下載學生離線練習](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc8/downloads/Investment-Legends-v7.4-RC8-Student.zip)**　·　[導師開班手冊及驗收清單](classroom/INSTRUCTOR.md)　·　[版本檢討](REVIEW.md)
+**[下載學生離線練習](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9-Student.zip)**　·　[導師開班手冊及驗收清單](classroom/INSTRUCTOR.md)　·　[版本檢討](REVIEW.md)
 
 離線包只含網頁和說明書。導師要接 MT5 Demo，請從完整版的 Classroom-Windows.cmd 開啟，這個入口沒有送單功能。下方是獨立的交易工作台，包含實際送單功能，未經券商實機驗收。
 
-**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/QUICK.md)**　同機 OpenBot Server 已設定插件可請首席投資官核票後交首席交易官要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
+**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/QUICK.md)**　同機 OpenBot Server 已設定插件可請首席投資官核票後交首席交易官要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
 ## OpenBot 群組 · 用返你已有嘅四位 Bot
 
-[安裝步驟及點名測試](OPENBOT.md) · [下載六份群組技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc8/downloads/Investment-Legends-v7.4-RC8-OpenBot.zip) · [Hermes profiles 及本機核對](skills/legends-council/references/team.md)
+[安裝步驟及點名測試](OPENBOT.md) · [下載六份群組技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9-OpenBot.zip) · [Hermes profiles 及本機核對](skills/legends-council/references/team.md)
 
 先在群組只 @ 首席投資官，按成員名單派發獨立任務。無須更改人設或交易設定。群組只作研究。單一 AI 可以繼續用下方本機版。
 
@@ -30,14 +32,14 @@
 把以下整段貼給能在同一台 Windows 電腦執行指令的 AI。一般首次安裝免手動解壓、選數字或逐項按 Y。作業系統或 AI 平台仍可能要求授權。
 
 ```text
-請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc8/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
+請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
 ```
 
-[AI 安裝步驟](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/AI-SETUP.md) · 請先裝好你使用的 AI 和券商 MT5 桌面版。純網頁聊天無法直接安裝到你的電腦。只試分析時可要求「只安裝六個 Skills」。安裝完成後，Demo 登入、權限及配對由本人操作。
+[AI 安裝步驟](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/AI-SETUP.md) · 請先裝好你使用的 AI 和券商 MT5 桌面版。純網頁聊天無法直接安裝到你的電腦。只試分析時可要求「只安裝六個 Skills」。安裝完成後，Demo 登入、權限及配對由本人操作。
 
 ## 手動安裝及說明
 
-[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc8/downloads/Investment-Legends-v7.4-RC8-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
+[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
 巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確指定交易方向、商品和參數或授權試算時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
 

@@ -2,6 +2,10 @@
 import json
 
 ISSUES=(
+ ('S03',('ambiguous contract','exact name required'),'有多個可能合約','請提供完整券商代號，勿猜選。'),
+ ('S04',('no matching contract','missing instrument'),'未能配對本輪標的','請檢查名稱或查詢券商代號。'),
+ ('P05',('meeting in progress',),'上一輪仍在分析','請等待完成或取消上一輪。'),
+ ('H01',('historical replay',),'歷史回放不適用','只限 Demo 只試算，須明示回放且具備可核對的歷史行情。'),
  ('Q05',('q05',),'未能驗證報價時鐘','檢查終端與系統時間，待連續新報價後重新啟用。請勿自行修改時鐘。'),
  ('V01',('四席核票',),'四席核票未通過','核對角色、回覆、時限及方向。分歧或觀望請停，不得代投。'),
  ('A01',('wrong mt5 account','教學模式只接受','unsupported contest','only demo'),'帳戶類型不符','請核對 MT5 登入狀態及帳戶類型。競賽帳戶不支援。'),
@@ -39,7 +43,7 @@ def explain(code):
 
 
 def report(code,*,classroom,active,plugin,scanned,previewed,cancelled):
-    return json.dumps(dict(version='7.4-rc8',classroom=bool(classroom),active=bool(active),
+    return json.dumps(dict(version='7.4-rc9',classroom=bool(classroom),active=bool(active),
                            local_plugin_started=bool(plugin),scan=bool(scanned),preview=bool(previewed),
                            cancellation=bool(cancelled),issue=code if code in CODES or code=='OK' else 'X00'),
                       ensure_ascii=True,sort_keys=True)

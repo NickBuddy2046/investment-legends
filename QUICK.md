@@ -1,19 +1,19 @@
-# v7.4 RC8　四大天王快速交易
+# v7.4 RC9　四大天王快速交易
 
-**[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
+**[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
 
 
-**[四大天王 ｜ MT5 交易工作台及示範流程](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/WORKSTATION.md)**　統一入口 MT5-Workspace-Windows.cmd，安裝參數 --workstation。按 MT5 識別帳戶，真倉須另外本人啟用。舊版專用入口仍保留。
+**[四大天王 ｜ MT5 交易工作台及示範流程](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/WORKSTATION.md)**　統一入口 MT5-Workspace-Windows.cmd，安裝參數 --workstation。按 MT5 識別帳戶，真倉須另外本人啟用。舊版專用入口仍保留。
 
-**[RC8 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/STUDIO.md)**　開啟核票時必須按此指引設定六條獨立連線。首次設定兩位主管須用新憑證。
+**[RC9 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/STUDIO.md)**　開啟核票時必須按此指引設定六條獨立連線。首次設定兩位主管須用新憑證。
 
 **首次請用獨立、無持倉及掛單的 Demo。** 這是測試版，尚未完成券商或 OpenBot 實機驗收。不要交出交易密碼、密鑰、桌面控制權或要求 AI 按確認。
 
 ## 第一次設定
 
-1. 關閉舊工作台，讓在 MT5 同一 Windows 使用者下工作的安裝助手執行以下指示。無本機權限可用 [完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc8/downloads/Investment-Legends-v7.4-RC8-One-Click-Installer.zip)，解壓至新位置，執行 Install-Windows.cmd，按畫面升級並設定工作台。
+1. 關閉舊工作台，讓在 MT5 同一 Windows 使用者下工作的安裝助手執行以下指示。無本機權限可用 [完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9-One-Click-Installer.zip)，解壓至新位置，執行 Install-Windows.cmd，按畫面升級並設定工作台。
    
-   > 請根據 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc8/AI-SETUP.md 安裝或升級 v7.4 RC8 的 Windows MT5 工作台。我用 PeerFrame OpenBot，工作台及便攜副本用 --target openbot --upgrade --open。備份原版技能，保留自訂檔、Bot 人設及記憶。確認快速交易按鈕後停下，不代我登入、配對、啟用真倉或交易。
+   > 請根據 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/AI-SETUP.md 安裝或升級 v7.4 RC9 的 Windows MT5 工作台。我用 PeerFrame OpenBot，工作台及便攜副本用 --target openbot --upgrade --open。備份原版技能，保留自訂檔、Bot 人設及記憶。確認快速交易按鈕後停下，不代我登入、配對、啟用真倉或交易。
 
 2. 自行登入專用 MT5 Demo。工作台按「偵測已開啟 MT5」→「連接 / 檢查」。核對帳戶和伺服器，按合約設定手數、淨值風險、最大點差及偏離。不要為了過關盲目提高限制。
 3. 按 **快速交易 · 掃描合約**，輸入 BTC 或黃金，再按「掃描 MT5 帳戶商品」。只找到一個候選時自動選取，多個候選要本人揀。核對完整代號、幣別、合約大小及最小手數。要接首席投資官就勾「啟用本機 OpenBot MCP」。按「啟用此合約」，在工作台本人輸入畫面所示的 DEMO 加帳號。每次啟用只限一個合約，最長八小時。關窗即停，換商品或帳戶要重新啟用。
