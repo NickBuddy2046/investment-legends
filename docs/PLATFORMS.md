@@ -1,4 +1,4 @@
-> **7.1 RC3 本機優先**　AI 工具與 MT5 在同一 Windows 用戶下執行時，無須設定網址或 Token。　[對話確認連結設定和驗收](../LINK-START.md) 支援 Demo 及另行啟用的 LIVE。下方舊版 JSON 和 Relay 的交易限制不變。
+> **7.2 RC1 本機優先**　AI 工具與 MT5 在同一 Windows 用戶下執行時，無須設定網址或 Token。　[對話確認連結設定和驗收](../LINK-START.md) 支援 Demo 及另行啟用的 LIVE。下方舊版 JSON 和 Relay 的交易限制不變。
 
 # 平台安裝方式（2026-12-18 核對公開文件）
 
@@ -13,6 +13,7 @@
 | Claude Code 本地 | `--target claude` → `~/.claude/skills/` | 重開；`/legends-council` 或逐一 `/legends-buffett`。雲端 Claude 不讀本地 personal 目錄。 |
 | Hermes Agent | `--target hermes` → `~/.hermes/skills/` | 新會話，檢查 `skills_list`／skills list，再以名字召集；如自訂 Hermes home／allowlist，請確認實際載入目錄。 |
 | OpenClaw | `--target openclaw` → `~/.openclaw/skills/` | `openclaw skills list`（按實際版本）；檢查 shared skills 及 agent allowlist。 |
+| PeerFrame OpenBot 群組 | [一位主持及四份角色技能](../OPENBOT.md) | 在各 Bot 分配及驗證，僅供研究。 |
 | OpenBot（next-open-ai CLI） | `--target openbot` → portable 目錄；執行 `openbot -s "$HOME/.investment-legends/skills" "使用 legends-council 列出角色"` | `-s` 路徑按該專案文件。Windows 可用 `%USERPROFILE%` 展開路徑。 |
 | OpenBot（nightly-labs 工作區版） | `--target openbot --workspace <實際工作區根目錄>` → 工作區 `.agents/skills` 及 `.claude/skills` | 先識別版本並確認技能頁面/實際 provider 掃描。此為手動檔案佈置，不改 OpenBot skills-lock.json，不冒充 Marketplace 安裝。 |
 | 舊版 Zo Computer（具 Skills 目錄） | 在**該 Zo 的實際工作區**用 `--target zo --workspace <已確認根目錄>` → `Skills/` | 新會話核對已安裝技能；亦可使用 Zo 原生 Create Skill／匯入功能。 |
@@ -41,5 +42,5 @@
 
 
 ## GitHub 版本
-如果由已發布的 GitHub repo 安裝，具 Node.js / Git 權限的宿主可使用 `npx skills add NickBuddy2046/investment-legends@v7.1-rc3 --skill 'legends-*' -g`，先檢查 CLI 實際顯示角色並由用戶選擇宿主。Private repo 使用該用戶自己的 Git 授權，不共享發行者 token。Zo project-only 宿主應在其真實工作區選擇支援的 agent adapter（如已確認 promptscript 才用 `--agent promptscript`），不能假設 `-g` 可用。另保留本包無 Node 的 Python 安裝器。`--upgrade-v5`／`--upgrade-v6` 僅升級完全未修改的對應 RC1，`--upgrade` 接受已知的 v5、v6、v7 RC1 及 v7 RC2 原版。原目錄移至備份，不覆寫其他內容。MT5 網路整合見 `bridge/BRIDGE-START.md`。
+如果由已發布的 GitHub repo 安裝，具 Node.js / Git 權限的宿主可使用 `npx skills add NickBuddy2046/investment-legends@v7.2-rc1 --skill 'legends-*' -g`，先檢查 CLI 實際顯示角色並由用戶選擇宿主。Private repo 使用該用戶自己的 Git 授權，不共享發行者 token。Zo project-only 宿主應在其真實工作區選擇支援的 agent adapter（如已確認 promptscript 才用 `--agent promptscript`），不能假設 `-g` 可用。另保留本包無 Node 的 Python 安裝器。`--upgrade-v5`／`--upgrade-v6` 僅升級完全未修改的對應 RC1，`--upgrade` 接受已知的 v5、v6、v7 RC1 及 v7 RC2 原版。原目錄移至備份，不覆寫其他內容。MT5 網路整合見 `bridge/BRIDGE-START.md`。
 來源： https://github.com/vercel-labs/skills/blob/main/docs/commands.md

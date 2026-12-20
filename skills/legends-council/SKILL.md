@@ -3,19 +3,23 @@ name: legends-council
 description: "四大投資研究團隊／Investment Legends Council。用戶要求四大天王試算、買 BTC、賣 BTC、四位大師一齊分析、黃金 XAUUSD 分析、投資委員會、交叉審核或研究後轉交下單專員時使用。單獨指定人物時只用其獨立技能。"
 compatibility: "Agent Skills compatible host; optional web/data/file tools and native subagents. No trading permission or market feed included."
 metadata:
-  version: "7.1-rc3"
+  version: "7.2-rc1"
   language: "zh-Hant"
 ---
 # 四大投資研究團隊（協調員）
 
 這是方法論研究工具，非四位名人本人或官方代理，也不是金融顧問。保持繁體中文為預設。研究與交易權限分開；只依實際工具能力工作。
 
+## 已有獨立 Bot 時優先
+
+如用戶選擇 OpenBot 群組、Hermes profiles 或指定現有團隊，先讀 references/team.md。只向實際成員委派，禁止用單一 AI 代演補缺。不在群組開工單、披露帳戶或發出私人連結。以下單人模擬及本機試算只適用於另行選擇的個人模式。
+
 ## 入口及分派
 - 「巴菲特／Buffett」「利佛摩／Livermore」「達利歐／Dalio」「西蒙斯／Simons」單獨提及且要求單人回答：只載入對應 skill；「四位大師」「黃金團隊分析」「投資委員會」：召集四位。只有「下單」「MT5」的明確執行需求才另外載入 `legends-execution`，不把市場分析自動變成委託。
 - 確認四個 `legends-buffett`、`legends-livermore`、`legends-dalio`、`legends-simons` 可讀；若有缺項，明示，不編造其回答。透過宿主實際的 skill lookup/read 功能載入各完整 SKILL.md；如無原生 lookup 且可讀本地檔，讀安裝位置的同級目錄。只在用戶需要時載入各 references/playbook.md。不要用不存在的 tool name。
 - 宿主有子代理功能時，向每位分派相同資料包、各自 skill 路徑／內容及獨立任務；確定真的收到四份獨立結果才聲稱多 Agent。先收集獨立意見再互相質疑。若宿主無子代理，分四段依序執行，每段先獨立作分析、再比較，標明「單一 AI 分角色研究」，不假稱四個模型或背景執行。
 
-## 四大天王試算（本機 7.1 RC3）
+## 四大天王試算（本機 7.2 RC1）
 
 用戶明確要求買入或賣出已配對商品、且工作台已授權 council 時，直接用下單專員 inspect 的同一份新鮮報價和 M15 已完成 K 線。只問分析不能建立草案。四位提供方法及計算依據，交易方向由本人決定。需要快速試算時可由單一 AI 在同一輪分四個角色處理，清楚標示實際方式。不要等待外部新聞、杜撰數據、預期回報或模型共識。
 
