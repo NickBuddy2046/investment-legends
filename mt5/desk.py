@@ -1,0 +1,54 @@
+"""Installed local OpenBot client. Fixed destination, no order/approve operation."""
+from pathlib import Path
+import http.client
+import json
+import sys
+import re
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from quick_mcp import HOST, PORT, local_pair, ROLES
+
+
+def request(argv):
+    match argv:
+        case ['scan',asset,goal,mode]:
+            return 'cio','room_scan',dict(asset=asset,goal=goal.upper(),mode=mode.upper())
+        case ['vote',role,mid,symbol,stance,evidence,risk,unknown] if role in ROLES:
+            return role,'legends_vote',dict(meeting=mid,symbol=symbol,stance=stance.upper(),
+                                             evidence=evidence,risk=risk,unknown=unknown)
+        case ['tally',mid]:
+            return 'cio','room_tally',dict(meeting=mid)
+        case ['prepare',mid,symbol,side,mode]:
+            return 'trader','room_prepare',dict(meeting=mid,symbol=symbol,side=side.upper(),mode=mode.upper())
+        case _:
+            raise ValueError('Wrong command')
+
+
+def run(argv):
+    role,name,args=request(argv)
+    path=local_pair.record().with_name('seat-room-'+role+'.dpapi')
+    if path.is_symlink() or not path.is_file() or path.stat().st_size>8192:
+        raise ValueError()
+    token=local_pair.protect(path.read_bytes(),decrypt=True).decode('ascii')
+    if not re.fullmatch('[A-Za-z0-9_-]{43}',token): raise ValueError()
+    body=json.dumps(dict(jsonrpc='2.0',id=1,method='tools/call',params=dict(name=name,arguments=args)))
+    conn=http.client.HTTPConnection('127.0.0.1',PORT,timeout=20)
+    try:
+        conn.request('POST','/mcp',body,{'Host':HOST,'Content-Type':'application/json','Authorization':'Bearer '+token})
+        r=conn.getresponse()
+        if r.status!=200: raise ValueError()
+        msg=json.loads(r.read(65536))
+        result=msg['result']
+        if msg['id']!=1 or result['isError'] is not False:
+            return {'blocked':True,'reason':result['content'][0]['text'][:200]}
+        return json.loads(result['content'][0]['text'])
+    finally:
+        conn.close()
+
+
+if __name__=='__main__':
+    try:
+        result=run(sys.argv[1:])
+    except Exception:
+        result=dict(blocked=True,reason='Check OpenBot room, arguments and MT5 workstation. No automatic retry.')
+    print(json.dumps(result,allow_nan=False))
+    sys.exit(2 if result.get('blocked') else 0)

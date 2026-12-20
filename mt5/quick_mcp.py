@@ -20,7 +20,7 @@ VERSION='2025-11-25'
 
 
 def credential(rotate=False,role=None):
-    require(role is None or role in IDENTITIES,'Invalid seat')
+    require(role is None or role in IDENTITIES or role in tuple('room-'+r for r in IDENTITIES),'Invalid seat')
     name='quick-preview' if role is None else 'seat-'+role
     path=local_pair.record().with_name(name+'.dpapi')
     require(not path.is_symlink(),'Invalid local path')
@@ -108,27 +108,30 @@ class Gateway:
                 require(type(v) in (int,float) and 0<v<=field['maximum'],'Invalid size or multiple')
         with self.lock:
             require(self.enabled,'Offline')
-            if self.ballot:
-                if role in ROLES:
-                    return self.ballot.vote(role,**args)
-                if name=='legends_scan':
-                    return self.ballot.start(**args)
-                if name=='legends_tally':
-                    result=self.ballot.tally(**args)
-                    if result['status']!='INCOMPLETE':
-                        self.quick.record('VOTE '+result['status'])
-                    if 'trader' in self.seats:
-                        result.pop('scan_id',None)
-                        result['meeting']=args['meeting']
-                    return result
-                if role=='trader':
-                    args=args.copy()
-                    self.ballot.check(args.pop('meeting'))
-                    args['scan_id']=self.ballot.final_id
-                self.ballot.permit(args)
+            return self.dispatch(name,args,role)
+
+    def dispatch(self,name,args,role):
+        if self.ballot:
+            if role in ROLES:
+                return self.ballot.vote(role,**args)
             if name=='legends_scan':
-                return self.quick.scan(**args)
-            return self.quick.propose(**args)
+                return self.ballot.start(**args)
+            if name=='legends_tally':
+                result=self.ballot.tally(**args)
+                if result['status']!='INCOMPLETE':
+                    self.quick.record('VOTE '+result['status'])
+                if 'trader' in self.seats:
+                    result.pop('scan_id',None)
+                    result['meeting']=args['meeting']
+                return result
+            if role=='trader':
+                args=args.copy()
+                self.ballot.check(args.pop('meeting'))
+                args['scan_id']=self.ballot.final_id
+            self.ballot.permit(args)
+        if name=='legends_scan':
+            return self.quick.scan(**args)
+        return self.quick.propose(**args)
 
     def rpc(self,data,role=None):
         require(type(data) is dict and data.get('jsonrpc')=='2.0' and type(data.get('method')) is str,'Bad request')
@@ -140,7 +143,7 @@ class Gateway:
         reply=dict(jsonrpc='2.0',id=data['id'])
         if method=='initialize':
             result=dict(protocolVersion=VERSION,capabilities=dict(tools=dict(listChanged=False)),
-                        serverInfo=dict(name='investment-legends',version='7.4.0-rc6'))
+                        serverInfo=dict(name='investment-legends',version='7.4.0-rc7'))
         elif method=='ping':
             result={}
         elif method=='tools/list':

@@ -19,6 +19,8 @@ class QuickPanel:
         self.desk=desk
         self.workspace=getattr(desk,'workstation',False)
         self.bound=desk.api.binding if self.workspace else None
+        self.local_room=False
+        self.readonly=False
         self.live_opt=tk.BooleanVar(value=False)
         self.next_health=0
         self.lost=False
@@ -44,7 +46,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC6')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC7')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -75,6 +77,17 @@ class QuickPanel:
             self.copy_market.pack(side='left',padx=7)
         self.combo=ttk.Combobox(f,textvariable=self.pick,state='readonly',width=86 if self.workspace else 78)
         self.combo.pack(fill='x',pady=6)
+        if self.workspace:
+            roomrow=ttk.Frame(f)
+            roomrow.pack(fill='x',pady=(3,6))
+            ttk.Label(roomrow,text='OpenBot 交易室   /   四席分析＋兩位主管').pack(side='left')
+            self.linkroom=ttk.Button(roomrow,text='連接交易室 · 本人確認送出',command=lambda:self.start(room=True))
+            self.linkroom.pack(side='right')
+            if not self.live.get():
+                self.dryroom=ttk.Button(roomrow,text='連接交易室 · 只試算',command=lambda:self.start(room=True,readonly=True))
+                self.dryroom.pack(side='right',padx=6)
+            else:
+                self.linkroom.configure(state='disabled')
         row=ttk.Frame(f); row.pack(fill='x')
         self.connect=ttk.Checkbutton(row,text='啟用本機 OpenBot MCP',variable=self.plugin)
         self.connect.pack(side='left')
@@ -122,7 +135,9 @@ class QuickPanel:
         self.poll()
 
     def update_live(self,*_):
-        self.enable.configure(state='normal' if self.live_opt.get() and not self.gateway and not self.lost else 'disabled')
+        state='normal' if self.live_opt.get() and not self.gateway and not self.lost else 'disabled'
+        self.enable.configure(state=state)
+        if self.workspace: self.linkroom.configure(state=state)
 
     def copy_snapshot(self):
         try:
@@ -244,7 +259,7 @@ class QuickPanel:
             self.error(e)
             self.detail.set('預檢未完成，未送單。請先核對原因。\n'+str(e))
 
-    def start(self):
+    def start(self,*,room=False,readonly=False):
         if self.gateway: return
         try:
             require(0<=self.combo.current()<len(self.options),'請掃描並選擇一個合約')
@@ -257,11 +272,20 @@ class QuickPanel:
                 require(b==self.bound and self.live_opt.get()==(b.mode=='LIVE'),'Wrong MT5 account type')
             label=f'{b.mode} {b.account.login}'
             notice='真倉交易將使用真實資金，有損失風險。' if self.live.get() else '核對帳戶及本次使用權限。'
-            notice+=('\n准許同機插件讀取此合約行情及請求預覽。' if self.plugin.get() else '\n只在本機手動預覽。')
-            strict=self.plugin.get() and self.strict.get()
+            if not room: notice+=('\n准許同機插件讀取此合約行情及請求預覽。' if self.plugin.get() else '\n只在本機手動預覽。')
+            require(not room or self.workspace,'Workstation required')
+            require(not readonly or (room and b.mode=='DEMO'),'Demo rehearsal only')
+            if room:
+                from room import Room
+                notice+='\n授權同一 Windows 使用者下的本機程式查本合約匿名行情、投票及要求預覽。\n僅在可信電腦使用，六個角色共用 Windows 身份。'
+            strict=room or (self.plugin.get() and self.strict.get())
             notice+='\n六人協作，四席同向後只准首席交易官請求預覽。手動預覽停用。' if strict else '\n未啟用四席核票。'
             notice+='\n最近 200 項研究文字與預覽保存在本機。請勿填寫私隱。'
-            if self.classroom:
+            if readonly:
+                if not messagebox.askokcancel('OpenBot 交易室 · 只試算',
+                    f'{i.name}  ·  只分享匿名行情及合約規格。\n只試算，無送單功能。限同機可信任程式。\n指定方向演練不代表研究共識。',parent=self.w): return
+                answer=label
+            elif self.classroom:
                 require(b.mode=='DEMO' and not self.live.get(),'教學模式只接受 Demo')
                 if not messagebox.askokcancel('啟用教學預覽',f'只供 Demo 試算，沒有送單功能。\n{i.name} · 合約 {i.trade_contract_size} · {i.currency_profit}\n會加入市場報價。{notice}',parent=self.w): return
                 answer=label
@@ -272,13 +296,23 @@ class QuickPanel:
                 f'會將所選合約加入市場報價。每次本人按確認才送單。\n同意請輸入 {label}',parent=self.w)
             if answer is None: return
             if matches_profile(b,i): self.checking()
-            q=Quick(self.desk.api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom)
-            seats={r:credential(role=r) for r in TEAM} if strict else None
-            token=credential(role='cio') if strict else (credential() if self.plugin.get() else '')
-            g=Gateway(q,token,seats)
-            if self.workspace:
+            api=self.desk.api
+            if readonly:
+                from dataclasses import replace
+                from demo_orders import ProbeAPI
+                api.lock()
+                api=ProbeAPI(api,b)
+                limits=replace(limits,max_volume=min(.01,limits.max_volume))
+            q=Quick(api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom or readonly)
+            if room:
+                g=Room(q)
+            else:
+                seats={r:credential(role=r) for r in TEAM} if strict else None
+                token=credential(role='cio') if strict else (credential() if self.plugin.get() else '')
+                g=Gateway(q,token,seats)
+            if self.workspace and not readonly:
                 self.desk.api.enable(b,i.name,answer,self.live_opt.get())
-            if self.plugin.get():
+            if room or self.plugin.get():
                 from waitress import create_server
                 self.server=create_server(g,host='127.0.0.1',port=PORT,threads=2,clear_untrusted_proxy_headers=False,
                     channel_timeout=15,max_request_body_size=8192,max_request_header_size=8192,expose_tracebacks=False)
@@ -286,7 +320,13 @@ class QuickPanel:
             if self.workspace:
                 self.copy_market.configure(state='disabled')
                 if self.live.get(): self.opt_button.configure(state='disabled')
+            self.local_room=room
+            self.readonly=readonly
             self.gateway=g
+            if self.workspace:
+                self.linkroom.configure(state='disabled')
+                if hasattr(self,'dryroom'): self.dryroom.configure(state='disabled')
+            if readonly: self.send.configure(state='disabled',text='只試算 · 禁止送單')
             if self.demo_orders or self.workspace: self.preflight.configure(state='disabled')
             if strict:
                 for button in self.manual_buttons: button.configure(state='disabled')
@@ -295,6 +335,8 @@ class QuickPanel:
             self.code='OK'
             who='教學 Demo' if self.classroom else f'{label} · {b.account.server}'
             self.status.set(('' if self.workspace else who+' · ')+q.symbol+'   /   '+('OpenBot 本機插件已啟動' if self.server else '本機模式'))
+            if room:
+                self.status.set(q.symbol+'   /   OpenBot 交易室已連接 · '+('只試算，無送單功能' if readonly else '須本人最後確認'))
             self.detail.set('已啟用，等待預覽。'+(f'  已核對券商時間差 {q.api.offset} 秒。' if matches_profile(b,i) else ''))
         except Exception as e:
             if self.workspace and not self.gateway:
@@ -339,7 +381,10 @@ class QuickPanel:
             f"估算損失 {v.risk_estimate:.2f} {v.account.currency}  /  預算 {v.risk_budget*rule['risk_share']:.2f}\n"
             f"保證金 {v.margin:.2f}  ·  點差 {v.spread:.10g}  ·  偏離上限 {v.limits.max_drift_price:g}\n"
             f"核對時間 {v.checked_at:%H:%M:%S} UTC  ·  尚未送單")
-        if not self.classroom:
+        if self.readonly:
+            prefix='指定方向演練，並非投票建議' if self.gateway.goal.startswith('DRILL_') else '只試算'
+            self.status.set(q.symbol+'   /   '+prefix+' · 無送單功能')
+        if not self.classroom and not self.readonly:
             action='確認真倉送出' if mode=='LIVE' else '確認送出'
             self.send.configure(state='disabled',text=f"{action} {t['side']}" if self.workspace else f"確認送出 {mode} {t['side']}")
         self.ready=time.monotonic()+1
@@ -391,7 +436,7 @@ class QuickPanel:
                     if q.pending[0] is not self.view: self.show()
                     left=q.pending[2]-time.monotonic()
                     self.clock.set(f'預覽剩餘 {max(0,int(left))} 秒' if left>0 else '已過期，請重算或取消。')
-                    if not self.classroom: self.send.configure(state='normal' if left>0 and time.monotonic()>=self.ready else 'disabled')
+                    if not self.classroom and not self.readonly: self.send.configure(state='normal' if left>0 and time.monotonic()>=self.ready else 'disabled')
             finally: g.lock.release()
         self.timer=self.w.after(200,self.poll)
 
@@ -413,9 +458,10 @@ class QuickPanel:
             self.gateway.quick.cancel()
             self.clear()
             self.detail.set('已取消預覽。')
+            if self.local_room: self.gateway.consumed=True
 
     def confirm(self):
-        if self.classroom or self.lost: return
+        if self.classroom or self.readonly or self.lost: return
         if self.workspace and self.live_opt.get()!=(self.bound.mode=='LIVE'): return
         if self.demo_orders and (self.live.get() or not self.gateway or self.gateway.quick.b.mode!='DEMO'): return
         if not self.gateway or not self.view or time.monotonic()<self.ready: return

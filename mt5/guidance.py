@@ -39,7 +39,7 @@ def explain(code):
 
 
 def report(code,*,classroom,active,plugin,scanned,previewed,cancelled):
-    return json.dumps(dict(version='7.4-rc6',classroom=bool(classroom),active=bool(active),
+    return json.dumps(dict(version='7.4-rc7',classroom=bool(classroom),active=bool(active),
                            local_plugin_started=bool(plugin),scan=bool(scanned),preview=bool(previewed),
                            cancellation=bool(cancelled),issue=code if code in CODES or code=='OK' else 'X00'),
                       ensure_ascii=True,sort_keys=True)

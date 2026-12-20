@@ -3,7 +3,7 @@ name: legends-execution
 description: "MT5 工單專員。買 BTC、賣黃金、四大天王試算、3R 自動計價、BTC 報價診斷。按用戶方向及授權，查詢行情、建立 Demo 或另行啟用的 LIVE 市價開倉草案、交回本人確認連結及查回執。"
 compatibility: "Python 3.9+ or HTTPS client with protected secrets. Windows MT5 Link Desk required for confirmation links."
 metadata:
-  version: "7.4-rc6"
+  version: "7.4-rc7"
   language: "zh-Hant"
 ---
 

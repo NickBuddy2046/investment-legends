@@ -1,4 +1,4 @@
-請從 https://github.com/NickBuddy2046/investment-legends/tree/main 安裝四大天王 v7.4 RC6。先核對 README.md、START-HERE.md 和 docs/PLATFORMS.md，確認實際 AI 宿主、工作區及技能目錄。將 skills/ 內六個完整角色安裝到相應位置，不覆蓋自訂內容。舊版只用原包的 --upgrade 備份升級，安裝後核對六個技能及可讀路徑，重開會話檢查實際載入。
+請從 https://github.com/NickBuddy2046/investment-legends/tree/main 安裝四大天王 v7.4 RC7。先核對 README.md、START-HERE.md 和 docs/PLATFORMS.md，確認實際 AI 宿主、工作區及技能目錄。將 skills/ 內六個完整角色安裝到相應位置，不覆蓋自訂內容。舊版只用原包的 --upgrade 備份升級，安裝後核對六個技能及可讀路徑，重開會話檢查實際載入。
 
 如我要使用 MT5，請依 LINK-START.md 指引我在 Windows 端設定工作台。我的 AI 工具與 MT5 在同一 Windows 使用者下運行。請在 legends-execution 技能目錄用 Windows Python 執行 scripts/link_client.py quote。預設本機自動配對，不加 --cloud，毋須設定網址或 token。不要讀取配對檔、瀏覽器、確認碼或直接呼叫 MT5。若工具只在雲端或沙盒，請說明不能使用本機模式。不要要求我在聊天貼出密碼或 token，不要替我修改 MT5 權限或啟用真倉。若宿主無法安全使用 HTTPS 或 Python，請如實說明限制。
 

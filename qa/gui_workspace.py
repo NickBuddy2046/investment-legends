@@ -57,6 +57,38 @@ class WorkUI(unittest.TestCase):
         self.assertIsNone(p.view)
         self.assertFalse(self.api.sent)
 
+    def test_native_room(self):
+        import json,sys,subprocess
+        from pathlib import Path
+        from quick_mcp import ROLES
+        p=self.panel('DEMO')
+        with patch.dict(os.environ,{'LOCALAPPDATA':str(self.dir)}),patch('quick_panel.messagebox.askokcancel',return_value=True):
+            p.start(room=True,readonly=True)
+            self.assertIsNotNone(p.gateway,p.status.get())
+            def cmd(*args):
+                script=Path(__file__).resolve().parents[1]/'mt5'/'desk.py'
+                r=subprocess.run([sys.executable,'-I','-B',str(script),*args],capture_output=True,timeout=30)
+                self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+                return json.loads(r.stdout)
+            mid=cmd('scan','BTC','DRILL_BUY','DEMO')['meeting']
+            for role in ROLES:
+                self.assertEqual(cmd('vote',role,mid,'BITCOIN','WAIT','evidence '+role,'risk','gap')['received'],role)
+            self.assertEqual(cmd('tally',mid)['status'],'EXAMPLE_ONLY')
+            self.assertEqual(cmd('prepare',mid,'BITCOIN','BUY','DEMO')['status'],'EXAMPLE_ONLY')
+            p.w.after_cancel(p.timer)
+            p.poll()
+            self.assertIsNotNone(p.view,p.status.get())
+            self.assertTrue(p.send.instate(['disabled']))
+            self.assertIsNone(p.desk.api.enabled_symbol)
+            p.ready=0
+            p.confirm()
+            self.assertFalse(self.api.sent)
+            self.assertLessEqual(p.view.ticket['volume'],.01)
+            self.assertLess(p.view.ticket['sl'],p.view.price)
+            self.assertGreater(p.view.ticket['tp'],p.view.price)
+            p.cancel()
+            self.assertIsNone(p.view)
+
     def test_six_roles(self):
         from quick_mcp import IDENTITIES, ROLES
         p=self.panel('DEMO')

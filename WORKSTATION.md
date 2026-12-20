@@ -1,6 +1,9 @@
 # 四大天王 ｜ MT5 交易工作台
 
-**開啟方式**　[下載 Windows 完整版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc6/downloads/Investment-Legends-v7.4-RC6-One-Click-Installer.zip)，解壓到新資料夾後開啟 `MT5-Workspace-Windows.cmd`。也可請同機助手按 [AI 安裝說明](AI-SETUP.md) 執行 `--target openbot --upgrade --workstation`。一部電腦只開一個工作台。舊版可保留。
+**[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc7/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
+
+
+**開啟方式**　[下載 Windows 完整版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc7/downloads/Investment-Legends-v7.4-RC7-One-Click-Installer.zip)，解壓到新資料夾後開啟 `MT5-Workspace-Windows.cmd`。也可請同機助手按 [AI 安裝說明](AI-SETUP.md) 執行 `--target openbot --upgrade --workstation`。一部電腦只開一個工作台。舊版可保留。
 
 ## 示範前五分鐘
 
