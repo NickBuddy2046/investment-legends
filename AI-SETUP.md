@@ -1,5 +1,17 @@
 # 四大天王 Windows 本機 AI 自助安裝
 
+## OpenBot 六人交易室更新
+
+用 [完整頻道指令](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc8/downloads/RC8-OpenBot-Channel.txt) 取代 RC8 工作台內置範本。毋須重裝。新機先依照 [六人配對教學](OPENBOT.md) 設定角色，然後在 OpenBot 私人頻道設定的「指令」欄貼上新版全文。預設使用本機 Windows 環境變數。若要用絕對路徑，請先在交易工作台按「複製交易室指令」，只取以 `&` 開頭的路徑那一行，替換新版相同的一行。保留新版其他內容，勿將本機路徑貼到公開頻道。
+
+只試算時在交易室用 @ 選單揀首席投資官，一次發以下一句。
+ 
+> @首席投資官 四大天王分析 BTC，今次只用 MT5 Demo 演練買入，請首席交易官自動準備只試算預覽，唔好送單。
+
+- X00 是一般錯誤。若指令紀錄出現 `scan BTC GOAL DEMO`，代表模型照抄範本。請換用新版頻道指令。其他原因要另查，切勿代填方向。
+- Q04 表示價格偏離或掃描失效。先核對工作台有無待處理預覽，再取消過期演練。用戶如仍有需要，重新提出新一輪分析。不要放寬上限追價。
+- 示範只看工作台實際票數、完整合約、手數、SL、TP 和「只試算」。四票觀望仍可進行指定方向試算，普通交易不會因此取得授權。
+
 **[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc8/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
 
 
