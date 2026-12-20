@@ -16,7 +16,7 @@ STATE_DIR=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'InvestmentLegen
 class Desk:
     def __init__(self,root,api):
         self.root=root; self.api=api; self.p=None; self.conn_path=None; self.journal=Journal(STATE_DIR/'demo-attempts.sqlite3'); self.bridge_cache=ReceiptCache(STATE_DIR/'bridge-receipts.sqlite3'); self.bridge=BridgePanel(self,self.bridge_cache,STATE_DIR/'relay')
-        root.title('Investment Legends v7.3 RC1 | MT5 Trade Desk')
+        root.title('Investment Legends v7.4 RC1 | MT5 Trade Desk')
         root.geometry('1050x790'); root.minsize(870,650)
         outer=ttk.Frame(root,padding=14); outer.pack(fill='both',expand=True)
         ttk.Label(outer,text='MT5 Trade Desk · 對話確認連結 / 本機 Demo',font=('Segoe UI',17,'bold')).pack(anchor='w')

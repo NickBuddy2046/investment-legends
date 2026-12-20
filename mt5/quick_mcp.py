@@ -3,6 +3,7 @@ import json
 import re
 import secrets
 import threading
+from guidance import issue
 from trade_core import TradeError, require, no_duplicates
 import sys
 from pathlib import Path
@@ -57,6 +58,7 @@ class Gateway:
         self.token=token
         self.lock=threading.Lock()
         self.enabled=True
+        self.problem=None
 
     def call(self,name,args):
         spec=next((t['inputSchema'] for t in TOOLS if t['name']==name),None)
@@ -84,7 +86,7 @@ class Gateway:
         reply=dict(jsonrpc='2.0',id=data['id'])
         if method=='initialize':
             result=dict(protocolVersion=VERSION,capabilities=dict(tools=dict(listChanged=False)),
-                        serverInfo=dict(name='investment-legends',version='7.3.0-rc1'))
+                        serverInfo=dict(name='investment-legends',version='7.4.0-rc1'))
         elif method=='ping':
             result={}
         elif method=='tools/list':
@@ -108,7 +110,8 @@ class Gateway:
                         if marker in str(e):
                             msg=hint
                             break
-                result=dict(content=[dict(type='text',text='BLOCKED. '+msg+' Do not retry automatically.')],isError=True)
+                self.problem=issue(e)
+                result=dict(content=[dict(type='text',text='BLOCKED '+self.problem+'. '+msg+' Do not retry automatically.')],isError=True)
         else:
             return dict(reply,error=dict(code=-32601,message='Method not found'))
         return dict(reply,result=result)

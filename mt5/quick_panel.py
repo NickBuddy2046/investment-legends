@@ -5,6 +5,7 @@ import time
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 from trade_core import require
+from guidance import issue, explain, report
 from link_gateway import bind
 from quick_trade import Quick, discover
 from quick_mcp import Gateway, PORT, URL, credential
@@ -13,8 +14,11 @@ from quick_mcp import Gateway, PORT, URL, credential
 class QuickPanel:
     def __init__(self,desk):
         self.desk=desk
+        self.classroom=getattr(desk,'classroom',False)
+        self.code='OK'
+        self.previewed=self.cancelled=False
         self.w=w=tk.Toplevel(desk.root)
-        w.title('四大天王  ·  快速交易  /  本人確認')
+        w.title('課堂練習  /  Demo 只限預覽' if self.classroom else '四大天王  ·  快速交易  /  本人確認')
         w.transient(desk.root)
         w.protocol('WM_DELETE_WINDOW',self.close)
         w.grab_set()
@@ -26,17 +30,17 @@ class QuickPanel:
         self.plugin=tk.BooleanVar()
         self.pick=tk.StringVar()
         self.status=tk.StringVar(value='先掃描。選定代號後只會使用該合約，關閉視窗即停止。')
-        self.detail=tk.StringVar(value='仍未啟用。只有你在此按確認才會嘗試送單。')
+        self.detail=tk.StringVar(value='課堂練習　·　請完成一次預覽、重算及取消。' if self.classroom else '仍未啟用。只有你在此按確認才會嘗試送單。')
         self.clock=tk.StringVar()
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
-        ttk.Label(f,text='快速交易  /  先核對券商合約',font=('Segoe UI',15,'bold')).pack(anchor='w')
+        ttk.Label(f,text='03   核對合約   /   教學模式不送單' if self.classroom else '快速交易  /  先核對券商合約',font=('Segoe UI',15,'bold')).pack(anchor='w')
         ttk.Label(f,text='輸入 BTC、黃金、外匯貨幣對，其他商品請用完整券商代號。').pack(anchor='w',pady=4)
         top=ttk.Frame(f); top.pack(fill='x')
         self.entry=ttk.Entry(top,textvariable=self.asset,width=20)
         self.entry.pack(side='left')
         self.real=ttk.Checkbutton(top,text='另行啟用 LIVE 真倉',variable=self.live)
-        self.real.pack(side='left',padx=9)
+        if not self.classroom: self.real.pack(side='left',padx=9)
         self.scanbutton=ttk.Button(top,text='掃描 MT5 帳戶商品',command=self.scan)
         self.scanbutton.pack(side='left')
         self.combo=ttk.Combobox(f,textvariable=self.pick,state='readonly',width=78)
@@ -65,7 +69,8 @@ class QuickPanel:
         ttk.Button(row,text='取消預覽',command=self.cancel).pack(side='left',padx=5)
         ttk.Button(row,text='按最新價格重算',command=self.refresh).pack(side='left')
         self.send=ttk.Button(row,text='等待預覽',command=self.confirm,state='disabled',takefocus=False)
-        self.send.pack(side='right')
+        if not self.classroom: self.send.pack(side='right')
+        ttk.Button(row,text='複製排錯摘要',command=self.copy_report).pack(side='right',padx=3)
         ttk.Label(f,text='滑點、跳空及交易成本可能令實際損失高於估算。請勿授權 AI 操作此視窗。').pack(anchor='w',pady=5)
         self.poll()
 
@@ -75,7 +80,16 @@ class QuickPanel:
         self.combo.configure(values=())
 
     def error(self,e):
-        self.status.set('請核對  ·  '+str(e))
+        self.code=issue(e)
+        self.status.set(explain(self.code) if self.classroom or self.code!='X00' else 'X00  ·  '+str(e))
+
+    def copy_report(self):
+        g=self.gateway
+        data=report(self.code,classroom=self.classroom,active=g and not g.quick.closed,
+                    plugin=self.server is not None,scanned=self.options,previewed=self.previewed,cancelled=self.cancelled)
+        self.w.clipboard_clear()
+        self.w.clipboard_append(data)
+        messagebox.showinfo('排錯摘要已複製','只含版本、步驟及錯誤碼。請核對後才分享。\n'+data,parent=self.w)
 
     def settings(self):
         try:
@@ -92,6 +106,7 @@ class QuickPanel:
         try:
             d=self.desk
             d.ensure_connection()
+            require(not self.classroom or not self.live.get(),'教學模式只接受 Demo')
             b=bind(d.api,'LIVE' if self.live.get() else 'DEMO')
             require(Path(b.path).resolve()==Path(d.conn_path).resolve().parent,'Wrong terminal')
             self.binding=b
@@ -100,7 +115,9 @@ class QuickPanel:
             names=[f'{i.name}  |  {i.currency_base}/{i.currency_profit}  |  合約 {i.trade_contract_size:g}  |  最小 {i.volume_min:g} 手  |  {i.description}' for i in self.options]
             self.combo.configure(values=names)
             if len(names)==1: self.combo.current(0)
-            self.status.set(f'{b.mode}  ·  {b.account.login}  ·  {b.account.server}  ·  找到 {len(names)} 個候選，請核對合約。')
+            self.code='OK'
+            who='教學 Demo' if self.classroom else f'{b.mode}  ·  {b.account.login}  ·  {b.account.server}'
+            self.status.set(f'{who}  ·  找到 {len(names)} 個候選，請核對合約。')
         except Exception as e: self.error(e)
 
     def start(self):
@@ -113,12 +130,17 @@ class QuickPanel:
             label=f'{b.mode} {b.account.login}'
             notice='真實資金有損失風險。' if self.live.get() else '只限 Demo。'
             notice+=('\n准許同機插件讀取此合約行情及請求預覽。' if self.plugin.get() else '\n只在本機手動預覽。')
-            answer=simpledialog.askstring('本人啟用 · 最長 8 小時',
+            if self.classroom:
+                require(b.mode=='DEMO' and not self.live.get(),'教學模式只接受 Demo')
+                if not messagebox.askokcancel('啟用教學預覽',f'只供 Demo 試算，沒有送單功能。\n{i.name} · 合約 {i.trade_contract_size} · {i.currency_profit}\n會加入市場報價。{notice}',parent=self.w): return
+                answer=label
+            else:
+                answer=simpledialog.askstring('本人啟用 · 最長 8 小時',
                 f'{notice}\n{label} · {b.account.server} · {b.account.currency}\n{i.name}  {i.description}\n合約大小 {i.trade_contract_size} · 報價盈虧幣別 {i.currency_profit}\n'
                 f'手數上限 {limits.max_volume} · 風險上限 {limits.risk_pct}%\n點差上限 {limits.max_spread_price} · 偏離上限 {limits.max_drift_price}\n'
                 f'會將所選合約加入市場報價。每次本人按確認才送單。\n同意請輸入 {label}',parent=self.w)
             if answer is None: return
-            q=Quick(self.desk.api,b,limits,self.desk.journal,self.asset.get(),i,answer)
+            q=Quick(self.desk.api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom)
             g=Gateway(q,credential() if self.plugin.get() else '')
             if self.plugin.get():
                 from waitress import create_server
@@ -128,7 +150,9 @@ class QuickPanel:
             self.gateway=g
             for widget in (self.connect,self.enable,self.real,self.entry,self.scanbutton,self.combo):
                 widget.configure(state='disabled')
-            self.status.set(f'{label} · {b.account.server} · {q.symbol}  |  '+(URL if self.server else '本機模式'))
+            self.code='OK'
+            who='教學 Demo' if self.classroom else f'{label} · {b.account.server}'
+            self.status.set(f'{who} · {q.symbol}  |  '+(URL if self.server else '本機模式'))
             self.detail.set('已啟用，等待預覽。')
         except Exception as e: self.error(e)
 
@@ -153,15 +177,20 @@ class QuickPanel:
         t=v.ticket
         mode=t['mode']
         self.view=v
+        self.code='OK'
+        self.status.set(('教學 Demo' if self.classroom else q.b.mode)+' · '+q.symbol+'   /   預覽已通過本機檢查')
+        self.previewed=True
+        self.cancelled=False
         self.label.configure(fg='#ad1425' if mode=='LIVE' else '#113d58')
         method='M15 結構' if rule['method']=='swing' else f"ATR × {rule['atr']}"
-        self.detail.set(f"{mode}  ·  {v.account.login}  ·  {v.account.server}\n"
+        who='教學 Demo  ·  無送單功能' if self.classroom else f'{mode}  ·  {v.account.login}  ·  {v.account.server}'
+        self.detail.set(who+'\n'
             f"{t['symbol']}   {t['side']}   {t['volume']} 手  ·  市價參考 {v.price:.12g}\n"
             f"SL {t['sl']:.12g}     TP {t['tp']:.12g}   ·   {method}  目標 {rule['rr']:g}R\n"
             f"估算損失 {v.risk_estimate:.2f} {v.account.currency}  /  預算 {v.risk_budget*rule['risk_share']:.2f}\n"
             f"保證金 {v.margin:.2f}  ·  點差 {v.spread:.10g}  ·  偏離上限 {v.limits.max_drift_price:g}\n"
             f"核對時間 {v.checked_at:%H:%M:%S} UTC  ·  尚未送單")
-        self.send.configure(state='disabled',text=f"確認送出 {mode} {t['side']}")
+        if not self.classroom: self.send.configure(state='disabled',text=f"確認送出 {mode} {t['side']}")
         self.ready=time.monotonic()+1
         self.w.deiconify()
         self.w.lift()
@@ -171,15 +200,20 @@ class QuickPanel:
         if g and g.lock.acquire(blocking=False):
             try:
                 q=g.quick
+                if g.problem:
+                    self.code=g.problem
+                    self.status.set(explain(g.problem))
+                    g.problem=None
                 if q.closed or time.monotonic()>=q.deadline:
                     q.stop()
+                    self.code='P02'
                     self.clear()
                     self.detail.set('已停止或帳戶有變，請結束配對並重新掃描。')
                 elif q.pending:
                     if q.pending[0] is not self.view: self.show()
                     left=q.pending[2]-time.monotonic()
                     self.clock.set(f'預覽剩餘 {max(0,int(left))} 秒' if left>0 else '已過期，請重算或取消。')
-                    self.send.configure(state='normal' if left>0 and time.monotonic()>=self.ready else 'disabled')
+                    if not self.classroom: self.send.configure(state='normal' if left>0 and time.monotonic()>=self.ready else 'disabled')
             finally: g.lock.release()
         self.timer=self.w.after(200,self.poll)
 
@@ -190,24 +224,33 @@ class QuickPanel:
             try:
                 self.gateway.quick.refresh()
                 self.show()
-            except Exception as e: self.detail.set('未送單，請重新分析。\n'+str(e))
+            except Exception as e:
+                self.error(e)
+                self.detail.set('舊預覽已失效，請重新掃描及分析。')
 
     def cancel(self):
         if not self.gateway: return
         with self.gateway.lock:
+            if self.view and self.gateway.quick.pending: self.cancelled=True
             self.gateway.quick.cancel()
             self.clear()
             self.detail.set('已取消預覽。')
 
     def confirm(self):
+        if self.classroom: return
         if not self.gateway or not self.view or time.monotonic()<self.ready: return
         with self.gateway.lock:
             shown=self.view
             self.clear()
             try:
                 result=self.gateway.quick.approve_here(shown)
-                self.detail.set(f"{result['state']}  ·  請到 MT5 核對成交、手數及 SL/TP\n{result['broker_result']}\n請勿重複送單。")
+                state=result['state']
+                title={'DONE':'已收到成交回執，請核對持倉與 SL/TP','PARTIAL':'部分成交，未成交餘額勿重送','UNKNOWN':'未能確認結果，請查持倉及歷史','PLACED':'已受理，仍待核對成交','REJECTED':'遭拒絕，請核對回報碼'}.get(state,'請核對紀錄')
+                self.code='R04' if state in ('PARTIAL','UNKNOWN','PLACED') else 'OK'
+                receipt=result['broker_result']
+                self.detail.set(f"{state}  ·  {title}\n回報碼 {receipt.get('retcode')}  ·  成交編號 {receipt.get('deal')}\n回報價 {receipt.get('price')}  ·  手數 {receipt.get('volume')}\n請勿重複送單。")
             except Exception as e:
+                self.error(e)
                 self.detail.set('已停止，請先查 MT5 及本機紀錄，切勿重送。\n'+str(e))
 
     def close(self):

@@ -153,7 +153,7 @@ class Session:
             require(time.monotonic()<min(x.preview_until,x.expires),'Expired approval')
         try:
             r=send_approved(self.api,x.view,x.ticket,self.limits,self.journal,
-                f'{self.mode} {self.b.account.login}',binding=self.b,guard=guard)
+                f'{self.mode} {self.b.account.login}',binding=self.b,guard=guard,risk_share=(x.rule or {}).get('risk_share',1))
             x.state=r['state']
             x.receipt={k:r['broker_result'].get(k) for k in ('retcode','price','volume')}
         except Exception:

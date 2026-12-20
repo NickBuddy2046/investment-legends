@@ -174,8 +174,9 @@ def connected_account(api, expected=None, terminal_path=None, *, binding=None):
     if binding:
         require(binding.data_path and getattr(ti,'data_path',None)==binding.data_path and ti.path==binding.path and
                 Account(ai.login,ai.server,ai.currency)==binding.account,'Bound account or MT5 terminal changed')
-    require(getattr(ti,'trade_allowed',False) and not getattr(ti,'tradeapi_disabled',True),'MT5 trading or external Python API is disabled; check terminal settings')
-    require(getattr(ai,'trade_allowed',False) and getattr(ai,'trade_expert',False),'Account trading/expert permission disabled')
+    if not (mode=='DEMO' and getattr(api,'classroom_only',False) is True):
+        require(getattr(ti,'trade_allowed',False) and not getattr(ti,'tradeapi_disabled',True),'MT5 trading or external Python API is disabled; check terminal settings')
+        require(getattr(ai,'trade_allowed',False) and getattr(ai,'trade_expert',False),'Account trading/expert permission disabled')
     account=Account(int(ai.login),str(ai.server),str(ai.currency))
     require(account.login>0 and bool(account.server) and bool(account.currency),'Account identity incomplete')
     path=str(getattr(ti,'path',''))
@@ -279,7 +280,8 @@ class Journal:
         finally: c.close()
     def finish(self,ident,state,result):
         with closing(self.connect()) as c, c:
-            c.execute('UPDATE attempts SET state=?, result=? WHERE id=? AND state=?',(state,json.dumps(result,ensure_ascii=False,default=str),ident,'SENDING'))
+            changed=c.execute('UPDATE attempts SET state=?, result=? WHERE id=? AND state=?',(state,json.dumps(result,ensure_ascii=False,default=str),ident,'SENDING'))
+            require(changed.rowcount==1,'Receipt record changed. Check terminal history before continuing.')
     def reconcile(self,ident,note,confirmation):
         require(confirmation==f'RECONCILE {ident}','Manual reconciliation confirmation required')
         require(isinstance(note,str) and 12<=len(note.strip())<=1000,'Record terminal/history evidence in your own words (12-1000 characters)')
@@ -303,13 +305,29 @@ def result_summary(r):
     # Only safe local broker result fields, never credentials.
     return {k:getattr(r,k,None) for k in ('retcode','deal','order','volume','price','bid','ask','comment','request_id','retcode_external')}
 
-def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=None,guard=None):
+def classify_done(result,requested):
+    # A market request can be acknowledged without a confirmed full deal.
+    volume=result.get('volume')
+    price=result.get('price')
+    deal=result.get('deal')
+    if not (type(deal) is int and deal>0 and type(price) in (int,float)
+            and math.isfinite(price) and price>0 and type(volume) in (int,float)
+            and math.isfinite(volume) and volume>0):
+        return 'UNKNOWN'
+    if math.isclose(volume,requested,rel_tol=1e-10,abs_tol=1e-12):
+        return 'DONE'
+    return 'PARTIAL' if volume<requested else 'UNKNOWN'
+
+
+def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=None,guard=None,risk_share=1):
+    require(not getattr(api,'classroom_only',False),'教學模式不允許送單')
     mode=binding.mode if binding else 'DEMO'
     if binding is not None:
         require(callable(guard),'Approval session required')
         guard()
     require(confirmation==f'{mode} {old.account.login}','Local account confirmation does not match')
     fresh=preview(api,ticket,limits,now,previous=old,binding=binding)
+    require(0<number(risk_share,'risk_share')<=1 and fresh.risk_estimate<=fresh.risk_budget*risk_share,'Current risk share exceeded')
     # Repreview on any increased risk/margin or filling change instead of silently changing approved conditions.
     require(fresh.risk_estimate<=old.risk_estimate+1e-8 and fresh.margin<=old.margin+1e-8,
             'Estimated risk or margin increased; preview again')
@@ -349,8 +367,7 @@ def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=
         else:
             result=result_summary(r); code=getattr(r,'retcode',None)
             if code==getattr(api,'TRADE_RETCODE_DONE',10009):
-                # A DONE without any deal or order identifier is not sufficient evidence.
-                state='DONE' if result.get('deal') or result.get('order') else 'UNKNOWN'
+                state=classify_done(result,fresh.ticket['volume'])
             elif code==getattr(api,'TRADE_RETCODE_DONE_PARTIAL',10010): state='PARTIAL'
             elif code==getattr(api,'TRADE_RETCODE_PLACED',10008): state='PLACED'
             # Explicit invalid request/rejection codes, no retries even here.

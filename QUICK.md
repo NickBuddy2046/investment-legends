@@ -1,12 +1,12 @@
-# v7.3 RC1　四大天王快速交易
+# v7.4 RC1　四大天王快速交易
 
 **首次請用獨立、無持倉及掛單的 Demo。** 這是測試版，尚未完成券商或 OpenBot 實機驗收。不要交出交易密碼、密鑰、桌面控制權或要求 AI 按確認。
 
 ## 第一次設定
 
-1. 關閉舊工作台，讓在 MT5 同一 Windows 使用者下工作的安裝助手執行以下指示。無本機權限可用 [完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.3-RC1-One-Click-Installer.zip)，解壓至新位置，執行 Install-Windows.cmd，按畫面升級並設定工作台。
+1. 關閉舊工作台，讓在 MT5 同一 Windows 使用者下工作的安裝助手執行以下指示。無本機權限可用 [完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc1/downloads/Investment-Legends-v7.4-RC1-One-Click-Installer.zip)，解壓至新位置，執行 Install-Windows.cmd，按畫面升級並設定工作台。
    
-   > 請根據 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/AI-SETUP.md 安裝或升級 v7.3 RC1 的 Windows MT5 工作台。我用 PeerFrame OpenBot，工作台及便攜副本用 --target openbot --upgrade --open。備份原版技能，保留自訂檔、Bot 人設及記憶。確認快速交易按鈕後停下，不代我登入、配對、啟用真倉或交易。
+   > 請根據 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc1/AI-SETUP.md 安裝或升級 v7.4 RC1 的 Windows MT5 工作台。我用 PeerFrame OpenBot，工作台及便攜副本用 --target openbot --upgrade --open。備份原版技能，保留自訂檔、Bot 人設及記憶。確認快速交易按鈕後停下，不代我登入、配對、啟用真倉或交易。
 
 2. 自行登入專用 MT5 Demo。工作台按「偵測已開啟 MT5」→「連接 / 檢查」。核對帳戶和伺服器，按合約設定手數、淨值風險、最大點差及偏離。不要為了過關盲目提高限制。
 3. 按 **快速交易 · 掃描合約**，輸入 BTC 或黃金，再按「掃描 MT5 帳戶商品」。只找到一個候選時自動選取，多個候選要本人揀。核對完整代號、幣別、合約大小及最小手數。要接主持人就勾「啟用本機 OpenBot MCP」。按「啟用此合約」，在工作台本人輸入畫面所示的 DEMO 加帳號。每次啟用只限一個合約，最長八小時。關窗即停，換商品或帳戶要重新啟用。
@@ -16,7 +16,7 @@
 
 適用於可在同一 Windows 網絡環境存取工作台的 PeerFrame OpenBot **Server**。只在同一部電腦開瀏覽器並不足夠。雲端、容器及 WSL 的 localhost 可能指向別處。連不到時用上方本機模式，不要公開端口或將金鑰貼在頻道。
 
-1. 依 [群組教學](https://github.com/NickBuddy2046/investment-legends/blob/main/OPENBOT.md) 完成四位點名。已有 v7.2 的四份研究員技能可保留，更新主持人的 [legends-chair/SKILL.md](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/openbot/legends-chair/SKILL.md)，確認狀態已驗證。
+1. 依 [群組教學](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc1/OPENBOT.md) 完成四位點名。已有 v7.2 的四份研究員技能可保留，更新主持人的 [legends-chair/SKILL.md](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc1/openbot/legends-chair/SKILL.md)，確認狀態已驗證。
 2. 在啟動 OpenBot Server 的環境加入本機端點白名單 `OPENBOT_PLUGIN_LOCAL_ENDPOINTS=http://127.0.0.1:18767/mcp` 後重啟 Server，保留原有項目。託管版本若不能設定，請用本機預覽。不要改用公網轉發。
 3. 保持已啟用的快速交易視窗開啟。按「插件設定」查看專用 Bearer token，只貼到 OpenBot 插件管理的密鑰欄。端點填 `http://127.0.0.1:18767/mcp`。預覽工具、安裝，只分配給主持人，再啟用。掃描 `legends_scan` 選唯讀，顯示預覽 `legends_preview` 選逐次確認。這個平台確認只容許彈出預覽。若更換 token 須重新安裝連接。
 4. 群組只 @ 主持人，先測一遍。

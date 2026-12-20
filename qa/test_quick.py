@@ -144,6 +144,8 @@ class QuickTests(unittest.TestCase):
         self.init()
         v=self.stage()
         self.assertFalse(self.api.sent)
+        self.api.result.volume=v.ticket['volume']
+        self.api.result.price=v.price
         self.assertEqual(self.q.approve_here(v)['state'],'DONE')
         self.assertRaises(TradeError,self.q.approve_here,v)
         self.assertEqual(len(self.api.sent),1)
@@ -155,6 +157,8 @@ class QuickTests(unittest.TestCase):
         v=self.stage()
         self.assertFalse(self.api.sent)
         self.assertEqual(v.ticket['mode'],'LIVE')
+        self.api.result.volume=v.ticket['volume']
+        self.api.result.price=v.price
         self.assertEqual(self.q.approve_here(v)['state'],'DONE')
 
     def test_plugin_cannot_approve_or_change_lots(self):

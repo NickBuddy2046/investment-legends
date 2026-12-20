@@ -1,10 +1,10 @@
-# 四大天王 v7.3 RC1 安裝與升級
+# 四大天王 v7.4 RC1 安裝與升級
 
-**[v7.3 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/main/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
+**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc1/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
 ## 只做研究
 
-下載[完整 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/main/downloads/Investment-Legends-v7.3-RC1-One-Click-Installer.zip) 後全部解壓。不要在 ZIP 預覽中直接啟動。Skills 安裝器需要 Python 3.9+。Windows 雙擊 Install-Windows.cmd，macOS 執行 Install-macOS.command，Linux 執行 sh install-linux.sh。選擇目標平台。不需要交易時跳過 Windows 的 MT5 安裝提示。
+下載[完整 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc1/downloads/Investment-Legends-v7.4-RC1-One-Click-Installer.zip) 後全部解壓。不要在 ZIP 預覽中直接啟動。Skills 安裝器需要 Python 3.9+。Windows 雙擊 Install-Windows.cmd，macOS 執行 Install-macOS.command，Linux 執行 sh install-linux.sh。選擇目標平台。不需要交易時跳過 Windows 的 MT5 安裝提示。
 
 用雲端 AI 時將 [INSTALL-AI.txt](INSTALL-AI.txt) 貼到該 AI。六個資料夾在 skills/，獨立 ZIP 在 import/。請在真正執行的工作區安裝，並重開會話確認能載入技能。詳見 [平台指引](docs/PLATFORMS.md)。可以先問「請四大天王用不同角度分析我提供的資料，指出分歧與欠缺的證據，不建立交易工單」。
 
