@@ -3,7 +3,7 @@ name: legends-execution
 description: "MT5 工單專員。買 BTC、賣黃金、四大天王試算、3R 自動計價、BTC 報價診斷。按用戶方向及授權，查詢行情、建立 Demo 或另行啟用的 LIVE 市價開倉草案、交回本人確認連結及查回執。"
 compatibility: "Python 3.9+ or HTTPS client with protected secrets. Windows MT5 Link Desk required for confirmation links."
 metadata:
-  version: "7.4-rc4"
+  version: "7.4-rc5"
   language: "zh-Hant"
 ---
 # MT5 工單專員
@@ -16,7 +16,7 @@ metadata:
 
 ## 課堂模式優先
 
-課堂只用 Demo 教學入口，不得建立舊版連結、送單或切換 LIVE。只核對模擬預覽、取消及排錯摘要。若出現 BLOCKED 不可自動重試。
+本人在私人對話明確要求「用 MT5 Demo 實際送單示範」及本機預覽時，可按下節只用 DEMO 要求預覽，禁止代按送單。其餘課堂只用 Demo 教學入口，不得建立舊版連結、送單或切換 LIVE。只核對模擬預覽、取消及排錯摘要。若出現 BLOCKED 不可自動重試。
 
 ## 私人快速交易（7.4）
 

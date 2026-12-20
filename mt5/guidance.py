@@ -4,9 +4,9 @@ import json
 ISSUES=(
  ('Q05',('q05',),'未能驗證報價時鐘','檢查終端與系統時間，待連續新報價後重新啟用。請勿自行修改時鐘。'),
  ('V01',('四席核票',),'四席核票未通過','核對角色、回覆、時限及方向。分歧或觀望請停，不得代投。'),
- ('A01',('wrong mt5 account','教學模式只接受','unsupported contest','only demo'),'帳戶類型不符','請本人核對 MT5，教學模式只用專用 Demo。'),
+ ('A01',('wrong mt5 account','教學模式只接受','unsupported contest','only demo'),'帳戶類型不符','請核對 MT5 登入狀態及帳戶類型。競賽帳戶不支援。'),
  ('A02',('bound account','account/server','terminal changed','wrong terminal','帳戶模式不符'),'帳戶或終端已改變','結束配對，再核對正確的終端及伺服器。'),
- ('A03',('not connected','mt5 unavailable','mt5 disconnected','connect to selected','initialize failed','連接失敗'),'尚未連上終端','開啟並登入專用 Demo，確認所選 terminal64.exe。'),
+ ('A03',('not connected','mt5 unavailable','mt5 disconnected','connect to selected','initialize failed','連接失敗'),'尚未連上終端','開啟並登入所選 MT5，確認所選 terminal64.exe。'),
  ('A04',('permission disabled','trading or external','trading/expert'),'交易權限受限','請核對帳戶及終端權限。課堂先用離線練習，不降低保護。'),
  ('S01',('無候選','找不到符合','商品清單','未獲本機授權','exact broker','選擇一個合約'),'未選定合約','重掃清單，核對實際代號、幣別、合約大小與最小手數。'),
  ('S02',('合約規格','合約或規格','此方向','合約權限','broker does not allow','not permit market'),'合約或交易方向受限','核對合約規格及交易方向，請勿改用其他商品代替。'),
@@ -39,7 +39,7 @@ def explain(code):
 
 
 def report(code,*,classroom,active,plugin,scanned,previewed,cancelled):
-    return json.dumps(dict(version='7.4-rc4',classroom=bool(classroom),active=bool(active),
+    return json.dumps(dict(version='7.4-rc5',classroom=bool(classroom),active=bool(active),
                            local_plugin_started=bool(plugin),scan=bool(scanned),preview=bool(previewed),
                            cancellation=bool(cancelled),issue=code if code in CODES or code=='OK' else 'X00'),
                       ensure_ascii=True,sort_keys=True)

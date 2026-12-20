@@ -38,6 +38,7 @@ class PracticeAPI:
 
 
 class Classroom:
+    workstation=False
     classroom=True
     demo_orders=False
     api_class=PracticeAPI
@@ -48,13 +49,13 @@ class Classroom:
         self.api=self.api_class(api)
         self.conn_path=None
         self.journal=Journal(Path(os.environ['LOCALAPPDATA'])/'InvestmentLegends'/'demo-attempts.sqlite3')
-        root.title('Investment Legends   /   Demo 交易   ·   7.4 RC4' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC4')
+        root.title('四大天王   |   MT5 交易工作台     ·     7.4 RC5' if self.workstation else 'Investment Legends   /   Demo 交易   ·   7.4 RC5' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC5')
         root.protocol('WM_DELETE_WINDOW',self.close)
         outer=ttk.Frame(root,padding=22)
         outer.pack(fill='both',expand=True)
-        ttk.Label(outer,text='01    核對 Demo 終端',font=('Segoe UI',16,'bold')).pack(anchor='w')
-        ttk.Label(outer,text='Demo 交易  ·  本人確認後送到券商模擬伺服器，拒絕真倉' if self.demo_orders else '課堂模式  ·  只做預覽，沒有送單功能',foreground='#9e4412' if self.demo_orders else '#006451',font=('Segoe UI',11,'bold')).pack(anchor='w',pady=6)
-        ttk.Label(outer,text='先自行開啟並登入獨立、空倉的 MT5 Demo，再選擇已開啟的終端。').pack(anchor='w')
+        ttk.Label(outer,text='四大天王    /    MT5 交易工作台' if self.workstation else '01    核對 Demo 終端',font=('Segoe UI',16,'bold')).pack(anchor='w')
+        ttk.Label(outer,text='01     選擇已登入的 MT5 終端' if self.workstation else 'Demo 交易  ·  本人確認後送到券商模擬伺服器，拒絕真倉' if self.demo_orders else '課堂模式  ·  只做預覽，沒有送單功能',foreground='#9e4412' if self.demo_orders else '#006451',font=('Segoe UI',11,'bold')).pack(anchor='w',pady=6)
+        ttk.Label(outer,text='連接後自動識別帳戶類型。請使用無持倉、無掛單的獨立帳戶。' if self.workstation else '先自行開啟並登入獨立、空倉的 MT5 Demo，再選擇已開啟的終端。').pack(anchor='w')
         row=ttk.Frame(outer)
         row.pack(fill='x',pady=8)
         self.path=tk.StringVar()
@@ -63,8 +64,8 @@ class Classroom:
         ttk.Button(row,text='重新偵測',command=self.detect).pack(side='left',padx=5)
         ttk.Button(row,text='選擇 exe',command=self.browse).pack(side='left')
         ttk.Separator(outer).pack(fill='x',pady=10)
-        ttk.Label(outer,text='02    設定 Demo 交易限制' if self.demo_orders else '02    設定試算限制',font=('Segoe UI',16,'bold')).pack(anchor='w')
-        ttk.Label(outer,text='範例只供運算練習。每個合約的價格單位及最小手數可能不同。').pack(anchor='w',pady=6)
+        ttk.Label(outer,text='02     設定交易上限' if self.workstation else '02    設定 Demo 交易限制' if self.demo_orders else '02    設定試算限制',font=('Segoe UI',16,'bold')).pack(anchor='w')
+        ttk.Label(outer,text='手數、止損及目標價可自動試算。請先核對券商合約的單位和限制。' if self.workstation else '範例只供運算練習。每個合約的價格單位及最小手數可能不同。').pack(anchor='w',pady=6)
         form=ttk.Frame(outer)
         form.pack(fill='x')
         self.limits={}
@@ -74,7 +75,7 @@ class Classroom:
             ttk.Label(form,text=name).grid(row=j//2,column=col,sticky='w',pady=4)
             ttk.Entry(form,width=12,textvariable=v).grid(row=j//2,column=col+1,padx=(8,22),sticky='we')
         ttk.Label(outer,text='保證金上限為可用額的 25%　·　偏離估算另計 10 points').pack(anchor='w',pady=6)
-        ttk.Button(outer,text='連接 Demo 並核對合約  →',command=self.open).pack(fill='x',pady=10)
+        ttk.Button(outer,text='連接 MT5    →    掃描券商合約' if self.workstation else '連接 Demo 並核對合約  →',command=self.open).pack(fill='x',pady=10)
         self.msg=tk.StringVar(value='不需要提供密碼。投影前請關閉 MT5 帳戶及插件密鑰畫面。')
         ttk.Label(outer,textvariable=self.msg,wraplength=590,foreground='#065b65').pack(anchor='w')
         self.detect()
@@ -85,7 +86,7 @@ class Classroom:
             self.paths.configure(values=paths)
             self.path.set(paths[0] if len(paths)==1 else '')
             if not paths: self.msg.set(explain('A03'))
-            elif len(paths)>1: self.msg.set('偵測到多個終端，請選專用 Demo。')
+            elif len(paths)>1: self.msg.set('偵測到多個終端，請核對使用中的終端。')
             else: self.msg.set('已找到一個終端，請核對路徑。')
         except Exception: self.msg.set(explain('A03'))
 
@@ -113,13 +114,16 @@ class Classroom:
             self.conn_path=str(path)
             self.ensure_connection()
             require(Path(self.api.terminal_info().path).resolve()==path.resolve().parent,'Wrong terminal')
+            if self.workstation:
+                self.root.withdraw()
             panel=QuickPanel(self)
             panel.scan()
             self.root.wait_window(panel.w)
-            self.msg.set('已結束配對。請在 MT5 核對持倉及回執。' if self.demo_orders else '本次配對已結束，沒有送單功能。')
+            self.msg.set('已結束配對。請在 MT5 核對持倉及回執。' if self.demo_orders or self.workstation else '本次配對已結束，沒有送單功能。')
         except Exception as e:
             self.msg.set(explain(issue(e)))
         finally:
+            if self.workstation: self.root.deiconify()
             self.conn_path=None
             self.terminal.shutdown()
             self.api=self.api_class(self.terminal)

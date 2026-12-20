@@ -1,18 +1,18 @@
-# 四大天王 · OpenBot 群組測試版 v7.4 RC4
+# 四大天王 · OpenBot 群組測試版 v7.4 RC5
 
-**[RC4 · Demo 下單及雙向預檢](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/DEMO-ORDERS.md)**　用戶明確要求在 Demo 實際送單時，使用 Demo-Trading-Windows.cmd，或將安裝指令的 --open 換成 --demo-orders。只供預覽的課堂模式仍用 --classroom。三個參數互斥。本人啟用及逐單確認，禁止 AI 代按。
+**[四大天王 ｜ MT5 交易工作台及示範流程](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/WORKSTATION.md)**　統一入口 MT5-Workspace-Windows.cmd，安裝參數 --workstation。按 MT5 識別帳戶，真倉須另外本人啟用。舊版專用入口仍保留。
 
-**[RC4 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/STUDIO.md)**　開啟核票時必須按此指引設定五條獨立連線。一般單一主持人流程只適用於未開核票的模式。
+**[RC5 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/STUDIO.md)**　開啟核票時必須按此指引設定五條獨立連線。一般單一主持人流程只適用於未開核票的模式。
 
-**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
+**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
 已經有四位 Bot，就保留佢哋嘅名字、記憶同原有設定。指定一位常用助手做主持人。全程可先用虛構資料，毋須 MT5、固定網址、Python 或交易密碼。
 
-**[下載群組包 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/downloads/Investment-Legends-v7.4-RC4-OpenBot.zip)**　·　[只取通訊測試指令](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/openbot/01-CHECK.txt)
+**[下載群組包 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc5/downloads/Investment-Legends-v7.4-RC5-OpenBot.zip)**　·　[只取通訊測試指令](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc5/openbot/01-CHECK.txt)
 
 ## 1　先確認主持人叫得到四位
 
-1. 打開 OpenBot 群組頻道，從頂部成員選單確認主持人及以下四位都已入群。左邊同一個分類之下的私人對話未必屬同一頻道。未有團隊時，才在工作區建立欠缺的成員並加入。只得一位 AI 想自己分角色研究，可繼續用 [本機版](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/AI-SETUP.md)。
+1. 打開 OpenBot 群組頻道，從頂部成員選單確認主持人及以下四位都已入群。左邊同一個分類之下的私人對話未必屬同一頻道。未有團隊時，才在工作區建立欠缺的成員並加入。只得一位 AI 想自己分角色研究，可繼續用 [本機版](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/AI-SETUP.md)。
 2. **只 @ 主持人**，貼上 ZIP 內的 `01-CHECK.txt`。這個步驟可在匯入前做。主持人會按完整名稱核對本輪可委派名單，有重名或別名先核對實際成員。不要同時 @ 五位，以免重複啟動。
 3. 查看平台任務紀錄。應有四位不同收件者、四個不同的任務編號、同一代號及各自完成的回覆。只有一則整理好的四段文字不足以驗收。通訊通過只代表叫得到四位。
 
@@ -38,7 +38,7 @@
 
 - **單人**　「只請 Jim Simons 檢查呢份數據夠唔夠做統計，唔好開會。」
 - **四人**　「四大天王一齊研究 BTC。只用我附上嘅同一份匿名行情，列出共識、分歧及缺少嘅資料。唔好落單。」
-- **快速複核**　只限已接上本機工具並保存正式會議的環境。由主持人在 180 秒內核對新報價及同一批 M15 資料，變化超限便停止。純群組沒有此功能。詳見 [本機工具指引](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/skills/legends-council/references/team.md)。
+- **快速複核**　只限已接上本機工具並保存正式會議的環境。由主持人在 180 秒內核對新報價及同一批 M15 資料，變化超限便停止。純群組沒有此功能。詳見 [本機工具指引](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/skills/legends-council/references/team.md)。
 
 ## 卡住時先查這裏
 

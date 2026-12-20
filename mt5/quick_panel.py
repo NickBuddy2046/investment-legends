@@ -18,20 +18,25 @@ from quick_mcp import Gateway, PORT, URL, credential
 class QuickPanel:
     def __init__(self,desk):
         self.desk=desk
+        self.workspace=getattr(desk,'workstation',False)
+        self.bound=desk.api.binding if self.workspace else None
+        self.live_opt=tk.BooleanVar(value=False)
+        self.next_health=0
+        self.lost=False
         self.demo_orders=getattr(desk,'demo_orders',False)
         self.classroom=getattr(desk,'classroom',False)
         self.code='OK'
         self.previewed=self.cancelled=False
         self.w=w=tk.Toplevel(desk.root)
         w.title('課堂練習  /  Demo 只限預覽' if self.classroom else '四大天王  ·  快速交易  /  本人確認')
-        w.transient(desk.root)
+        if not self.workspace: w.transient(desk.root)
         w.protocol('WM_DELETE_WINDOW',self.close)
         w.grab_set()
         self.gateway=self.server=self.view=self.binding=None
         self.timer=None
         self.options=[]
         self.asset=tk.StringVar(value=desk.limits['symbol'].get())
-        self.live=tk.BooleanVar()
+        self.live=tk.BooleanVar(value=self.workspace and self.bound.mode=='LIVE')
         self.plugin=tk.BooleanVar()
         self.pick=tk.StringVar()
         self.status=tk.StringVar(value='先掃描。選定代號後只會使用該合約，關閉視窗即停止。')
@@ -39,20 +44,37 @@ class QuickPanel:
         self.clock=tk.StringVar()
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
-        ttk.Label(f,text='03   核對合約   /   教學模式不送單' if self.classroom else '快速交易  /  先核對券商合約',font=('Segoe UI',15,'bold')).pack(anchor='w')
+        if self.workspace:
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC5')
+            topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
+            topbar.pack(fill='x',pady=(0,9))
+            tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
+            a=self.bound.account
+            self.ident=('LIVE 真倉' if self.live.get() else 'Demo')+f'   ·   ••••{str(a.login)[-4:]}   ·   {a.server}'
+            self.badge=tk.Label(topbar,text=self.ident,font=('Segoe UI',10,'bold'),bg='#102d40',
+                                fg='#ffbaaa' if self.live.get() else '#82e3cf',wraplength=420)
+            self.badge.pack(side='right',padx=(16,0))
+            if self.live.get():
+                self.opt_button=ttk.Checkbutton(f,text='我明白此帳戶使用真實資金，另行啟用本次真倉交易',variable=self.live_opt)
+                self.opt_button.pack(anchor='w',pady=4)
+        else:
+            ttk.Label(f,text='03   核對合約   /   教學模式不送單' if self.classroom else '快速交易  /  先核對券商合約',font=('Segoe UI',15,'bold')).pack(anchor='w')
         ttk.Label(f,text='輸入 BTC、黃金、外匯貨幣對，其他商品請用完整券商代號。').pack(anchor='w',pady=4)
         top=ttk.Frame(f); top.pack(fill='x')
         self.entry=ttk.Entry(top,textvariable=self.asset,width=20)
         self.entry.pack(side='left')
         self.real=ttk.Checkbutton(top,text='另行啟用 LIVE 真倉',variable=self.live)
-        if self.demo_orders:
-            w.title('四大天王  /  DEMO 交易  ·  本人確認後送單')
+        if self.demo_orders or self.workspace:
+            if self.demo_orders: w.title('四大天王  /  DEMO 交易  ·  本人確認後送單')
             self.preflight=ttk.Button(top,text='雙向預檢（不送單）',command=self.check_both)
             self.preflight.pack(side='right')
-        if not self.classroom and not self.demo_orders: self.real.pack(side='left',padx=9)
+        if not self.classroom and not self.demo_orders and not self.workspace: self.real.pack(side='left',padx=9)
         self.scanbutton=ttk.Button(top,text='掃描 MT5 帳戶商品',command=self.scan)
         self.scanbutton.pack(side='left')
-        self.combo=ttk.Combobox(f,textvariable=self.pick,state='readonly',width=78)
+        if self.workspace:
+            self.copy_market=ttk.Button(top,text='複製行情給四席',command=self.copy_snapshot)
+            self.copy_market.pack(side='left',padx=7)
+        self.combo=ttk.Combobox(f,textvariable=self.pick,state='readonly',width=86 if self.workspace else 78)
         self.combo.pack(fill='x',pady=6)
         row=ttk.Frame(f); row.pack(fill='x')
         self.connect=ttk.Checkbutton(row,text='啟用本機 OpenBot MCP',variable=self.plugin)
@@ -64,11 +86,15 @@ class QuickPanel:
         ttk.Button(row,text='席位密鑰',command=self.keys).pack(side='left',padx=3)
         self.enable=ttk.Button(row,text='啟用此合約',command=self.start)
         self.enable.pack(side='right')
+        if self.workspace and self.live.get():
+            self.enable.configure(state='disabled')
+            self.live_opt.trace_add('write',self.update_live)
+        self.combo.bind('<<ComboboxSelected>>',self.changed)
         self.asset.trace_add('write',self.reset)
         self.live.trace_add('write',self.reset)
         ttk.Label(f,textvariable=self.status,wraplength=625,foreground='#075a78').pack(anchor='w',pady=8)
         local=ttk.Frame(f); local.pack(fill='x')
-        ttk.Label(local,text='手動預覽用 M15 結構止損、2R、已核准風險預算的一半').pack(side='left')
+        ttk.Label(local,text='手動預覽    M15 結構止損    /    2R 目標    /    一半風險預算').pack(side='left')
         self.manual_buttons=[]
         for side in ('BUY','SELL'):
             button=ttk.Button(local,text=side+' 預覽',command=lambda s=side:self.manual(s))
@@ -95,6 +121,28 @@ class QuickPanel:
         self.seat_status=tk.StringVar(value='核票須啟用 MCP。研究文字及預覽只存本機。')
         ttk.Label(tools,textvariable=self.seat_status,foreground='#086952').pack(side='left')
         self.poll()
+
+    def update_live(self,*_):
+        self.enable.configure(state='normal' if self.live_opt.get() and not self.gateway and not self.lost else 'disabled')
+
+    def copy_snapshot(self):
+        try:
+            from market_brief import market_brief
+            require(not self.gateway and 0<=self.combo.current()<len(self.options),'請掃描並選擇一個合約')
+            self.checking()
+            text=market_brief(self.desk.api,self.binding,self.asset.get(),self.options[self.combo.current()],self.desk.get_limits())
+            self.w.clipboard_clear()
+            self.w.clipboard_append(text)
+            self.status.set('已複製行情及研究問題。請自行貼到群組，未發送任何訊息。')
+            self.detail.set(text)
+        except Exception as e:
+            self.error(e)
+            self.detail.set('未能複製新行情。請勿貼上舊剪貼簿內容。')
+
+    def changed(self,*_):
+        if self.workspace and not self.gateway:
+            self.detail.set('核對合約後，可先做雙向預檢或複製行情給四席。')
+            self.status.set('請核對合約規格與限制。')
 
     def health(self):
         messagebox.showinfo('連線檢查',readiness.session(self.gateway),parent=self.w)
@@ -125,13 +173,14 @@ class QuickPanel:
             self.error(e)
 
     def reset(self,*args):
+        self.changed()
         self.options=[]
         self.pick.set('')
         self.combo.configure(values=())
 
     def error(self,e):
         self.code=issue(e)
-        if self.demo_orders and self.code=='R05':
+        if (self.demo_orders or self.workspace) and self.code=='R05':
             self.status.set(str(e))
             return
         self.status.set(explain(self.code) if self.classroom or self.code!='X00' else 'X00  ·  '+str(e))
@@ -162,6 +211,7 @@ class QuickPanel:
             require(not (self.classroom or self.demo_orders) or not self.live.get(),'教學模式只接受 Demo')
             b=bind(d.api,'LIVE' if self.live.get() else 'DEMO')
             require(Path(b.path).resolve()==Path(d.conn_path).resolve().parent,'Wrong terminal')
+            if self.workspace: require(b==self.bound,'Bound account changed')
             self.binding=b
             items=discover(d.api,b,self.asset.get())
             self.options=list(items.values())
@@ -171,7 +221,7 @@ class QuickPanel:
             if len(names)==1: self.combo.current(0)
             self.code='OK'
             who='教學 Demo' if self.classroom else f'{b.mode}  ·  {b.account.login}  ·  {b.account.server}'
-            self.status.set(f'{who}  ·  找到 {len(names)} 個候選，請核對合約。')
+            self.status.set(('' if self.workspace else who+'  ·  ')+f'找到 {len(names)} 個候選，請核對合約。')
         except Exception as e: self.error(e)
 
     def checking(self):
@@ -179,7 +229,7 @@ class QuickPanel:
         self.w.update_idletasks()
 
     def check_both(self):
-        if not self.demo_orders or self.gateway: return
+        if not (self.demo_orders or self.workspace) or self.gateway: return
         self.detail.set('只向券商預檢，不建立待確認單。')
         try:
             from demo_orders import probe
@@ -187,7 +237,7 @@ class QuickPanel:
             i=self.options[self.combo.current()]
             self.checking()
             result=probe(self.desk,self.binding,i,self.asset.get())
-            self.status.set('Demo  ·  '+i.name+'  ·  雙向 order_check 通過，未送單。')
+            self.status.set(i.name+'  ·  買賣雙向預檢通過，未送單。' if self.workspace else 'Demo  ·  '+i.name+'  ·  雙向 order_check 通過，未送單。')
             self.code='OK'
             self.detail.set(result)
         except Exception as e:
@@ -202,8 +252,11 @@ class QuickPanel:
             b=self.binding
             limits=self.desk.get_limits()
             require(not self.demo_orders or (b.mode=='DEMO' and not self.live.get()),'只接受 Demo')
+            if self.workspace:
+                self.desk.api.guard()
+                require(b==self.bound and self.live_opt.get()==(b.mode=='LIVE'),'Wrong MT5 account type')
             label=f'{b.mode} {b.account.login}'
-            notice='真實資金有損失風險。' if self.live.get() else '只限 Demo。'
+            notice='真倉交易將使用真實資金，有損失風險。' if self.live.get() else '核對帳戶及本次使用權限。'
             notice+=('\n准許同機插件讀取此合約行情及請求預覽。' if self.plugin.get() else '\n只在本機手動預覽。')
             strict=self.plugin.get() and self.strict.get()
             notice+='\n核票開啟，須四席同向。手動預覽停用。' if strict else '\n未啟用四席核票。'
@@ -222,22 +275,33 @@ class QuickPanel:
             q=Quick(self.desk.api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom)
             seats={r:credential(role=r) for r in ROLES} if strict else None
             g=Gateway(q,credential() if self.plugin.get() else '',seats)
+            if self.workspace:
+                self.desk.api.enable(b,i.name,answer,self.live_opt.get())
             if self.plugin.get():
                 from waitress import create_server
                 self.server=create_server(g,host='127.0.0.1',port=PORT,threads=2,clear_untrusted_proxy_headers=False,
                     channel_timeout=15,max_request_body_size=8192,max_request_header_size=8192,expose_tracebacks=False)
                 threading.Thread(target=self.server.run,daemon=True).start()
+            if self.workspace:
+                self.copy_market.configure(state='disabled')
+                if self.live.get(): self.opt_button.configure(state='disabled')
             self.gateway=g
-            if self.demo_orders: self.preflight.configure(state='disabled')
+            if self.demo_orders or self.workspace: self.preflight.configure(state='disabled')
             if strict:
                 for button in self.manual_buttons: button.configure(state='disabled')
             for widget in (self.gate,self.connect,self.enable,self.real,self.entry,self.scanbutton,self.combo):
                 widget.configure(state='disabled')
             self.code='OK'
             who='教學 Demo' if self.classroom else f'{label} · {b.account.server}'
-            self.status.set(f'{who} · {q.symbol}  |  '+(URL if self.server else '本機模式'))
+            self.status.set(('' if self.workspace else who+' · ')+q.symbol+'   /   '+('OpenBot 本機插件已啟動' if self.server else '本機模式'))
             self.detail.set('已啟用，等待預覽。'+(f'  已核對券商時間差 {q.api.offset} 秒。' if matches_profile(b,i) else ''))
-        except Exception as e: self.error(e)
+        except Exception as e:
+            if self.workspace and not self.gateway:
+                self.desk.api.lock()
+                if self.server:
+                    self.server.close()
+                    self.server=None
+            self.error(e)
 
     def manual(self,side):
         try:
@@ -262,26 +326,45 @@ class QuickPanel:
         mode=t['mode']
         self.view=v
         self.code='OK'
-        self.status.set(('教學 Demo' if self.classroom else q.b.mode)+' · '+q.symbol+'   /   預覽已通過本機檢查')
+        self.status.set(('' if self.workspace else ('教學 Demo' if self.classroom else q.b.mode)+' · ')+q.symbol+'   /   預覽已通過本機檢查')
         self.previewed=True
         self.cancelled=False
         self.label.configure(fg='#ad1425' if mode=='LIVE' else '#113d58')
         method='M15 結構' if rule['method']=='swing' else f"ATR × {rule['atr']}"
         who='教學 Demo  ·  無送單功能' if self.classroom else f'{mode}  ·  {v.account.login}  ·  {v.account.server}'
-        self.detail.set(who+'\n'
+        self.detail.set(('' if self.workspace else who+'\n')+
             f"{t['symbol']}   {t['side']}   {t['volume']} 手  ·  市價參考 {v.price:.12g}\n"
             f"SL {t['sl']:.12g}     TP {t['tp']:.12g}   ·   {method}  目標 {rule['rr']:g}R\n"
             f"估算損失 {v.risk_estimate:.2f} {v.account.currency}  /  預算 {v.risk_budget*rule['risk_share']:.2f}\n"
             f"保證金 {v.margin:.2f}  ·  點差 {v.spread:.10g}  ·  偏離上限 {v.limits.max_drift_price:g}\n"
             f"核對時間 {v.checked_at:%H:%M:%S} UTC  ·  尚未送單")
-        if not self.classroom: self.send.configure(state='disabled',text=f"確認送出 {mode} {t['side']}")
+        if not self.classroom:
+            action='確認真倉送出' if mode=='LIVE' else '確認送出'
+            self.send.configure(state='disabled',text=f"{action} {t['side']}" if self.workspace else f"確認送出 {mode} {t['side']}")
         self.ready=time.monotonic()+1
         self.w.deiconify()
         self.w.lift()
 
     def poll(self):
         g=self.gateway
-        if g and g.lock.acquire(blocking=False):
+        if self.workspace and not self.lost and time.monotonic()>=self.next_health and (not g or g.lock.acquire(blocking=False)):
+            try:
+                self.next_health=time.monotonic()+2
+                self.desk.api.guard()
+            except Exception:
+                self.lost=True
+                self.desk.api.lock()
+                if g:
+                    g.enabled=False
+                    g.quick.stop()
+                self.clear()
+                self.badge.configure(text='帳戶連線已失效',fg='#ffbaaa')
+                self.status.set('帳戶、權限或連線有變。請結束配對再連接。')
+                self.detail.set('已鎖定交易，舊預覽失效。')
+                self.enable.configure(state='disabled')
+            finally:
+                if g: g.lock.release()
+        if g and not self.lost and g.lock.acquire(blocking=False):
             try:
                 q=g.quick
                 ballot=g.ballot
@@ -329,7 +412,8 @@ class QuickPanel:
             self.detail.set('已取消預覽。')
 
     def confirm(self):
-        if self.classroom: return
+        if self.classroom or self.lost: return
+        if self.workspace and self.live_opt.get()!=(self.bound.mode=='LIVE'): return
         if self.demo_orders and (self.live.get() or not self.gateway or self.gateway.quick.b.mode!='DEMO'): return
         if not self.gateway or not self.view or time.monotonic()<self.ready: return
         with self.gateway.lock:
@@ -351,6 +435,7 @@ class QuickPanel:
         if self.gateway:
             self.gateway.enabled=False
             with self.gateway.lock: self.gateway.quick.stop()
+        if self.workspace: self.desk.api.lock()
         if self.server: self.server.close()
         self.w.destroy()
 

@@ -2,7 +2,7 @@
 name: legends-simons
 description: OpenBot 群組四大天王 Jim Simons 方法研究員，處理點名測試、主持人委派及量化檢查及樣本局限。只讀研究。
 metadata:
-  version: "7.4-rc4"
+  version: "7.4-rc5"
 ---
 # Jim Simons 方法研究員
 

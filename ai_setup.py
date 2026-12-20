@@ -1,4 +1,4 @@
-"""Non-interactive Windows setup for the immutable v7.4 RC4 release.
+"""Non-interactive Windows setup for the immutable v7.4 RC5 release.
 Run from an ordinary, non-elevated user's native Windows Python with -I -B.
 No broker login, account inspection, permission changes, pairing or trading.
 """
@@ -18,11 +18,11 @@ import time
 import urllib.request
 import zipfile
 
-TAG = 'v7.4-rc4'
-ASSET = 'Investment-Legends-v7.4-RC4-One-Click-Installer.zip'
-URL = f'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/downloads/{ASSET}'
-DIGEST = '14a13be9c23ea5173e37b24378a172d4fa9220b950501b177fe44c4a7b9cac62'
-SIZE = 674092
+TAG = 'v7.4-rc5'
+ASSET = 'Investment-Legends-v7.4-RC5-One-Click-Installer.zip'
+URL = f'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc5/downloads/{ASSET}'
+DIGEST = '24f0872d192b7244460c8ea372f517fe9903080050c4c5d9dcc1903ef570d195'
+SIZE = 686673
 HOSTS = ('codex', 'claude', 'hermes', 'openclaw')
 CHECK = """import tkinter, MetaTrader5, waitress
 from importlib.metadata import version
@@ -173,9 +173,9 @@ def dependencies(base):
         raise
 
 
-def open_desk(exe, app, classroom=False, demo_orders=False):
+def open_desk(exe, app, classroom=False, demo_orders=False, workstation=False):
     # Launch the normal unpaired GUI. No action in the MT5 terminal.
-    proc = subprocess.Popen([str(exe), '-E', '-s', '-B', str(app/'mt5'/('demo_launcher.py' if demo_orders else 'classroom.py' if classroom else 'TradeDesk.py'))],
+    proc = subprocess.Popen([str(exe), '-E', '-s', '-B', str(app/'mt5'/('workstation.py' if workstation else 'demo_launcher.py' if demo_orders else 'classroom.py' if classroom else 'TradeDesk.py'))],
                             cwd=app, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
     try:
@@ -190,12 +190,13 @@ def main():
     p.add_argument('--target', choices=(*HOSTS, 'auto', 'generic', 'openbot'), default='auto')
     p.add_argument('--skills-dir', type=Path)
     p.add_argument('--workspace', type=Path)
-    p.add_argument('--archive', type=Path, help='Optional verified offline RC4 ZIP')
+    p.add_argument('--archive', type=Path, help='Optional verified offline RC5 ZIP')
     p.add_argument('--upgrade', action='store_true', help='Back up and update exact known previous versions')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--skills-only', action='store_true')
     mode.add_argument('--classroom', action='store_true', help='Open the Demo-only classroom preview panel')
     mode.add_argument('--demo-orders',action='store_true',help='Open Demo-only order desk, no automatic approval')
+    mode.add_argument('--workstation',action='store_true',help='Open the MT5 workstation without enabling any account')
     mode.add_argument('--open', action='store_true', help='Launch the unpaired Desk after setup')
     args = p.parse_args()
     report = dict(ok=False, version=TAG, phase='preflight', skills_verified=False,
@@ -220,10 +221,10 @@ def main():
             report['phase'] = 'dependencies'
             exe = dependencies(base)
             report.update(desk_dependencies_verified=True, python=str(exe),
-                          launcher=str(app/('Demo-Trading-Windows.cmd' if args.demo_orders else 'Classroom-Windows.cmd' if args.classroom else 'Connect-MT5-Windows.cmd')), classroom=args.classroom)
-            if args.open or args.classroom or args.demo_orders:
+                          launcher=str(app/('MT5-Workspace-Windows.cmd' if args.workstation else 'Demo-Trading-Windows.cmd' if args.demo_orders else 'Classroom-Windows.cmd' if args.classroom else 'Connect-MT5-Windows.cmd')), classroom=args.classroom)
+            if args.open or args.classroom or args.demo_orders or args.workstation:
                 report['phase'] = 'open'
-                report['desk_process'] = open_desk(exe, app, args.classroom, args.demo_orders)
+                report['desk_process'] = open_desk(exe, app, args.classroom, args.demo_orders, args.workstation)
         report.update(ok=True, phase='complete')
     except Exception as exc:
         report['error'] = str(exc)

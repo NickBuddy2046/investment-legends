@@ -1,0 +1,84 @@
+"""Local Windows UI using test doubles only."""
+import os
+import tkinter as tk
+from unittest.mock import patch
+import unittest
+import gui_smoke
+from workstation import Workstation
+from quick_panel import QuickPanel
+import test_quick
+
+
+class WorkUI(unittest.TestCase):
+    setUp=gui_smoke.GUISmoke.setUp
+
+    def panel(self,mode):
+        a=self.api
+        a.ACCOUNT_TRADE_MODE_REAL=2
+        a.terminal.data_path=str(self.dir)
+        self.j=self.ui.journal
+        test_quick.fixtures.CouncilTests.btc(self,mode)
+        test_quick.broker(a)
+        with patch.dict(os.environ,{'LOCALAPPDATA':str(self.dir)}),patch('classroom.running_terminals',return_value=[str(self.exe)]):
+            d=Workstation(tk.Toplevel(self.root),a)
+        d.conn_path=str(self.exe)
+        d.limits['max_spread_price'].set('2')
+        d.ensure_connection()
+        d.root.withdraw()
+        self.assertNotIn('demo',d.root.title().lower())
+        p=QuickPanel(d)
+        self.addCleanup(p.close)
+        p.scan()
+        self.root.update()
+        self.assertTrue(p.w.winfo_ismapped())
+        self.assertNotIn('123456',p.badge.cget('text'))
+        self.assertIn('3456',p.badge.cget('text'))
+        self.assertEqual(p.combo.current(),0,p.status.get())
+        p.preflight.invoke()
+        self.assertEqual(p.detail.get().count('order_check 0'),2,p.detail.get())
+        self.assertFalse(a.sent)
+        return p
+
+    def test_workspace_demo(self):
+        p=self.panel('DEMO')
+        self.assertNotIn('DEMO',p.w.title().upper())
+        self.assertNotIn('Demo',p.detail.get())
+        self.assertFalse(p.real.winfo_manager())
+        with patch('quick_panel.simpledialog.askstring',return_value='DEMO 123456'):
+            p.start()
+        p.manual('BUY')
+        self.assertIsNotNone(p.view,p.status.get())
+        self.assertNotIn('DEMO',p.send.cget('text'))
+        self.api.account.trade_mode=2
+        p.next_health=0
+        p.w.after_cancel(p.timer)
+        p.poll()
+        self.assertTrue(p.lost)
+        self.assertIsNone(p.view)
+        self.assertFalse(self.api.sent)
+
+    def test_workspace_live(self):
+        p=self.panel('LIVE')
+        self.assertIn('真倉',p.badge.cget('text'))
+        self.assertTrue(p.enable.instate(['disabled']))
+        with patch('quick_panel.simpledialog.askstring',return_value='DEMO 123456'):
+            p.live_opt.set(True)
+            p.start()
+            self.assertIsNone(p.gateway)
+        with patch('quick_panel.simpledialog.askstring',return_value='LIVE 123456'):
+            p.start()
+        p.manual('SELL')
+        self.assertIsNotNone(p.view,p.status.get())
+        self.assertIn('真倉',p.send.cget('text'))
+        self.assertFalse(self.api.sent)
+        p.ready=0
+        self.api.result.volume=p.view.ticket['volume']
+        self.api.result.price=p.view.price
+        p.confirm()
+        p.confirm()
+        self.assertEqual(len(self.api.sent),1)
+        self.assertIn('DONE',p.detail.get())
+
+
+if __name__=='__main__':
+    unittest.main()

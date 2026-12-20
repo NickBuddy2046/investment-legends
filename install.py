@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '7.4-rc4'
+VERSION = '7.4-rc5'
 SKILLS = ('legends-buffett', 'legends-livermore', 'legends-dalio', 'legends-simons', 'legends-council', 'legends-execution')
 LOCAL = ('codex', 'claude', 'hermes', 'openclaw')
 TARGETS = ('auto', 'all-local', 'portable', *LOCAL, 'openbot', 'zo', 'generic')
@@ -142,7 +142,7 @@ def install_one(src, dest, expected, verify=False, upgrade_hash=None, upgrade_ca
 def run(targets, home, workspace=None, generic=None, verify=False, detect=True, root=ROOT, upgrade_v5=False, upgrade_v6=False, upgrade_v7=False):
     manifest = verify_source(root)
     old = {}
-    for label,enabled in [('v5',upgrade_v5),('v6',upgrade_v6),('v7',upgrade_v7),('v7rc2',upgrade_v7),('v71rc1',upgrade_v7),('v71rc2',upgrade_v7),('v71rc3',upgrade_v7),('v72rc1',upgrade_v7),('v73rc1',upgrade_v7),('v74rc1',upgrade_v7),('v74rc2',upgrade_v7),('v74rc3',upgrade_v7)]:
+    for label,enabled in [('v5',upgrade_v5),('v6',upgrade_v6),('v7',upgrade_v7),('v7rc2',upgrade_v7),('v71rc1',upgrade_v7),('v71rc2',upgrade_v7),('v71rc3',upgrade_v7),('v72rc1',upgrade_v7),('v73rc1',upgrade_v7),('v74rc1',upgrade_v7),('v74rc2',upgrade_v7),('v74rc3',upgrade_v7),('v74rc4',upgrade_v7)]:
         if enabled and not verify: old[label]=json.loads((root/'github'/f'{label}-install-manifest.json').read_text(encoding='utf-8'))['skills']
     destinations, messages = roots_for(targets, home, workspace, generic, detect)
     rows = []
@@ -157,7 +157,7 @@ def run(targets, home, workspace=None, generic=None, verify=False, detect=True, 
     return rows, messages
 
 def main():
-    p = argparse.ArgumentParser(description='Investment Legends v7.4 RC4 offline skill installer')
+    p = argparse.ArgumentParser(description='Investment Legends v7.4 RC5 offline skill installer')
     p.add_argument('--target', choices=TARGETS, action='append', help='Repeat to install multiple targets.')
     p.add_argument('--workspace', type=Path, help='Verified existing OpenBot or legacy Zo workspace root.')
     p.add_argument('--skills-dir', type=Path, help='Confirmed skill folder for generic host.')
@@ -171,7 +171,7 @@ def main():
     args=p.parse_args()
     targets = args.target or ['auto']
     if args.interactive and not args.target:
-        print('Investment Legends v7.4 RC4\nSix skills: four masters, council, MT5 operator.\n')
+        print('Investment Legends v7.4 RC5\nSix skills: four masters, council, MT5 operator.\n')
         print('1. Auto-detect installed local agents (default)\n2. All local: Codex / Claude Code / Hermes / OpenClaw\n3. Codex\n4. Claude Code\n5. Hermes\n6. OpenClaw\n7. OpenBot (CLI or existing workspace)\n8. Portable only / cloud upload\n9. Cancel')
         choice=input('Select [1-9]: ').strip() or '1'
         options={'1':'auto','2':'all-local','3':'codex','4':'claude','5':'hermes','6':'openclaw','7':'openbot','8':'portable'}

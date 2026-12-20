@@ -1,10 +1,13 @@
-# 四大天王 7.4 RC4　/　Demo 交易
+# 四大天王 7.4 RC5　/　Demo 交易
+
+**[四大天王 ｜ MT5 交易工作台及示範流程](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/WORKSTATION.md)**　統一入口 MT5-Workspace-Windows.cmd，安裝參數 --workstation。按 MT5 識別帳戶，真倉須另外本人啟用。舊版專用入口仍保留。
+
 
 **Demo-Trading-Windows.cmd** 只接受 MT5 Demo。按本人確認後會向券商模擬伺服器發出真實委託。若只需課堂預覽，請開 Classroom-Windows.cmd。標準工作台另有獨立真倉功能，這份操作不使用該入口。
 
 ## 由安裝到第一張模擬單
 
-1. [下載完整 Windows 版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/downloads/Investment-Legends-v7.4-RC4-One-Click-Installer.zip)，解壓至新資料夾，執行 Demo-Trading-Windows.cmd。已有 RC2 可以保留，先結束所有舊配對。由同機 AI 按 [安裝指引](AI-SETUP.md) 操作時，指定 --target openbot --upgrade --demo-orders。安裝器不會替用戶更改 Bot、記憶或插件。
+1. [下載完整 Windows 版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc5/downloads/Investment-Legends-v7.4-RC5-One-Click-Installer.zip)，解壓至新資料夾，執行 Demo-Trading-Windows.cmd。已有 RC2 可以保留，先結束所有舊配對。由同機 AI 按 [安裝指引](AI-SETUP.md) 操作時，指定 --target openbot --upgrade --demo-orders。安裝器不會替用戶更改 Bot、記憶或插件。
 2. 本人登入專用空倉 Demo。確認沒有持倉或掛單。選擇 MT5 終端，仔細核對手數及風控上限。預設上限 0.01 手、淨值 0.5%，手動預覽只取其中一半。緩衝及點差按畫面單位計算。最低手數仍超額便停止。
 3. 按「連接 Demo 並核對合約」，輸入 BTC 或券商代號。多個合約要本人選擇。按「雙向預檢（不送單）」只會試算兩個方向並執行 order_check，沒有待確認交易。預檢通過不保證成交。
 4. 按「啟用此合約」，核對 Demo、帳戶、伺服器和限制，按畫面提示由本人輸入 DEMO、空格及自己的帳號。最長八小時，關閉視窗即停止。不要把帳號或確認內容發給 AI。
@@ -13,7 +16,7 @@
 
 ## 預檢排錯
 
-- RC4 用同一個入口啟動 Demo 模組。預檢和送單都省略非必要的訂單備註，識別碼保留在本機紀錄。
+- RC5 用同一個入口啟動 Demo 模組。預檢和送單都省略非必要的訂單備註，識別碼保留在本機紀錄。
 - 雙向預檢期間如價格偏離，會按同一風控上限重新取價，單方向最多共三次。只有尚未產生預覽的雙向檢查適用。已確認的送單不會自動重試。
 - Q04 表示報價偏離或舊掃描失效，請重新核對。R03 表示預檢未通過。R05 表示 MT5 未提供預檢結果，記下畫面上的 API 錯誤碼，重新連接工作台。若曾按過送單，必須先查 MT5 成交、持倉及掛單。
 

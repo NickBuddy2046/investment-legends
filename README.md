@@ -1,20 +1,20 @@
-# Investment Legends 四大天王 · v7.4 RC4
+# Investment Legends 四大天王 · v7.4 RC5
 
-**[RC4 · Demo 下單及雙向預檢](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/DEMO-ORDERS.md)**　用戶明確要求在 Demo 實際送單時，使用 Demo-Trading-Windows.cmd，或將安裝指令的 --open 換成 --demo-orders。只供預覽的課堂模式仍用 --classroom。三個參數互斥。本人啟用及逐單確認，禁止 AI 代按。
+**[四大天王 ｜ MT5 交易工作台及示範流程](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/WORKSTATION.md)**　統一入口 MT5-Workspace-Windows.cmd，安裝參數 --workstation。按 MT5 識別帳戶，真倉須另外本人啟用。舊版專用入口仍保留。
 
-**[RC4 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/STUDIO.md)**　開啟核票時必須按此指引設定五條獨立連線。一般單一主持人流程只適用於未開核票的模式。
+**[RC5 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/STUDIO.md)**　開啟核票時必須按此指引設定五條獨立連線。一般單一主持人流程只適用於未開核票的模式。
 
 ## 開課由這裏開始
 
-**[下載學生離線練習](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/downloads/Investment-Legends-v7.4-RC4-Student.zip)**　·　[導師開班手冊及驗收清單](classroom/INSTRUCTOR.md)　·　[版本檢討](REVIEW.md)
+**[下載學生離線練習](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc5/downloads/Investment-Legends-v7.4-RC5-Student.zip)**　·　[導師開班手冊及驗收清單](classroom/INSTRUCTOR.md)　·　[版本檢討](REVIEW.md)
 
 離線包只含網頁和說明書。導師要接 MT5 Demo，請從完整版的 Classroom-Windows.cmd 開啟，這個入口沒有送單功能。下方是獨立的交易工作台，包含實際送單功能，未經券商實機驗收。
 
-**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
+**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
 ## OpenBot 群組 · 用返你已有嘅四位 Bot
 
-[安裝步驟及點名測試](OPENBOT.md) · [下載五份群組技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/downloads/Investment-Legends-v7.4-RC4-OpenBot.zip) · [Hermes profiles 及本機核對](skills/legends-council/references/team.md)
+[安裝步驟及點名測試](OPENBOT.md) · [下載五份群組技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc5/downloads/Investment-Legends-v7.4-RC5-OpenBot.zip) · [Hermes profiles 及本機核對](skills/legends-council/references/team.md)
 
 先在群組只 @ 主持人，按成員名單派發獨立任務。無須更改人設或交易設定。群組只作研究。單一 AI 可以繼續用下方本機版。
 
@@ -27,14 +27,14 @@
 把以下整段貼給能在同一台 Windows 電腦執行指令的 AI。一般首次安裝免手動解壓、選數字或逐項按 Y。作業系統或 AI 平台仍可能要求授權。
 
 ```text
-請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
+請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc5/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
 ```
 
-[AI 安裝步驟](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/AI-SETUP.md) · 請先裝好你使用的 AI 和券商 MT5 桌面版。純網頁聊天無法直接安裝到你的電腦。只試分析時可要求「只安裝六個 Skills」。安裝完成後，Demo 登入、權限及配對由本人操作。
+[AI 安裝步驟](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc5/AI-SETUP.md) · 請先裝好你使用的 AI 和券商 MT5 桌面版。純網頁聊天無法直接安裝到你的電腦。只試分析時可要求「只安裝六個 Skills」。安裝完成後，Demo 登入、權限及配對由本人操作。
 
 ## 手動安裝及說明
 
-[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/downloads/Investment-Legends-v7.4-RC4-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
+[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc5/downloads/Investment-Legends-v7.4-RC5-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
 巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確指定交易方向、商品和參數或授權試算時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
 

@@ -2,7 +2,7 @@
 name: legends-buffett
 description: OpenBot 群組四大天王 Warren Buffett 方法研究員，處理點名測試、主持人委派及資產價值及持有成本。只讀研究。
 metadata:
-  version: "7.4-rc4"
+  version: "7.4-rc5"
 ---
 # Warren Buffett 方法研究員
 
