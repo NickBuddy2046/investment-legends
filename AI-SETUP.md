@@ -1,8 +1,38 @@
 # 四大天王 Windows 本機 AI 自助安裝
 
-## OpenBot.run 多標的交易室
+## 新手只要記住三句
 
-請先看 [新手教學及頻道設定](OPENBOT.md)。使用以下 Windows 安裝步驟，指定 `--target openbot --upgrade --workstation`，成功開啟工作台即停。由本人核對帳戶，手動標的留空，連接 MT5 後按「複製交易室指令」，貼進私人頻道「指令」。不用手填密鑰或啟用舊 MCP 插件。RC8 或 RC9 須升級至 RC9.1並更新頻道。首次示範選「連接交易室 · 只試算」。本段優先於下方其他平台的舊模式。
+在「四大天王 AI 交易室」用 @ 選首席投資官，一次問一個商品。
+
+- 「歐元兌美元今日點睇？」只做分析。
+- 「今日黃金行情如何，可以下單嗎？」先分析。四位意見一致、風控通過才顯示建議單。
+- 「幫我買黃金。」明確叫買入。即使有人反對，亦可準備一張本人指示單，先睇清楚反對理由。
+
+**睇清楚先按確認。** 對一對買入或賣出、商品、手數、止損同預計損失。唔明、唔啱或唔想買就取消。價格可能跳動，實際損失可以更大。試算和歷史回放都不會成交。
+
+## OpenBot.run 同機安裝專用
+
+在已獲授權安裝的 Windows 電腦操作。先結束舊版配對。只安裝及啟動未配對的工作台，不代登入、啟用交易、確認或下單。以下步驟完成後直接看[六個角色及首次配對](OPENBOT.md)，**不用執行本頁下方其他平台的命令**。
+
+1. 使用原生 64 位 Windows Python 3.10 至 3.14。若有 Python Launcher 及 3.13，可用以下命令。否則將最後一行的 `py -3.13` 換成已核實的直譯器絕對路徑並以 PowerShell 的 `&` 呼叫。工作台及 OpenBot 和 MT5 要在同一部 Windows 電腦。
+2. 在一般使用者的 PowerShell 執行以下命令，核對成功才啟動。自訂檔案衝突時請停止，保留原檔。
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$setup = Join-Path $env:TEMP ((New-Guid).Guid + '.py')
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/9ca46a699534a0adede41dc38e4ba2b2a0a15f17/ai_setup.py' -OutFile $setup
+if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne '26E7DF8A068D22470429D9A29462C35DD55AE98F957F02D90FD1C68D53BA2434') { throw 'Invalid installer' }
+py -3.13 -I -B $setup --target openbot --upgrade --workstation
+if ($LASTEXITCODE -ne 0) { throw 'Review setup result' }
+```
+
+3. 核對版本為 v7.4-rc9.1，且 `ok`、`skills_verified`、`desk_dependencies_verified` 全部為 true。工作台開啟後，手動標的留空。本人連接 MT5，先用「連接交易室 · 只試算」。首次設定或升級必須按「複製交易室指令」，貼入私人交易室的「設定 → 指令」。本機六個技能通過檢查亦要在 OpenBot 確認角色分配。
+
+課堂休市示範可講「請四大天王用黃金做歷史回放，示範買入，只試算，唔好送單」。請保留歷史時間標示。
+
+---
+
+## 其他平台及舊版入口
 
 **[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
 
