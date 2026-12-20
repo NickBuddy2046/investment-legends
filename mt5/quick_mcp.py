@@ -1,9 +1,10 @@
-"""Loopback, stateless MCP subset. The only actions are scan and request preview."""
+"""Loopback, stateless MCP subset. Optional per-seat ballot with separate credentials."""
 import json
 import re
 import secrets
 import threading
 from guidance import issue
+from roundtable import ROLES, Ballot
 from trade_core import TradeError, require, no_duplicates
 import sys
 from pathlib import Path
@@ -16,8 +17,10 @@ URL='http://'+HOST+'/mcp'
 VERSION='2025-11-25'
 
 
-def credential(rotate=False):
-    path=local_pair.record().with_name('quick-preview.dpapi')
+def credential(rotate=False,role=None):
+    require(role is None or role in ROLES,'Invalid seat')
+    name='quick-preview' if role is None else 'seat-'+role
+    path=local_pair.record().with_name(name+'.dpapi')
     require(not path.is_symlink(),'Invalid local path')
     if rotate:
         path.unlink(missing_ok=True)
@@ -48,20 +51,44 @@ TOOLS=[tool('legends_scan','Check the locally authorized broker symbol and curre
                  atr=dict(type='number',exclusiveMinimum=0,maximum=20)),False)]
 
 
+MEETING=dict(type='string',minLength=24,maxLength=24)
+TEXT=dict(type='string',minLength=2,maxLength=160)
+VOTE=tool('legends_vote','Record your own single research vote for this meeting. Never authorizes trading.',
+          dict(meeting=MEETING,symbol=dict(type='string',maxLength=40),
+               stance=dict(type='string',enum=['BUY','SELL','WAIT']),evidence=TEXT,risk=TEXT,unknown=TEXT),False)
+STRICT=[tool('legends_scan','Begin a NEW four-seat meeting. Replaces the previous ballot. No orders.',
+             TOOLS[0]['inputSchema']['properties'],False),
+        tool('legends_tally','Check votes and refresh quote once before suggesting a direction. No orders.',
+             dict(meeting=MEETING),False),TOOLS[1]]
+
+
 def encode(data):
     return json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(',',':'))
 
 
 class Gateway:
-    def __init__(self,quick,token):
+    def __init__(self,quick,token,seats=None):
+        if seats is not None:
+            require(set(seats)==set(ROLES) and len({token,*seats.values()})==5 and
+                    all(re.fullmatch('[A-Za-z0-9_-]{43}',s) for s in (token,*seats.values())),
+                    'Invalid seat credentials')
+        self.seats=dict(seats or {})
+        self.seen=set()
+        self.ballot=Ballot(quick) if seats else None
+        quick.ballot=self.ballot
         self.quick=quick
         self.token=token
         self.lock=threading.Lock()
         self.enabled=True
         self.problem=None
 
-    def call(self,name,args):
-        spec=next((t['inputSchema'] for t in TOOLS if t['name']==name),None)
+    def tools(self,role):
+        if role is None:
+            return STRICT if self.ballot else TOOLS
+        return [VOTE] if role in self.seats else []
+
+    def call(self,name,args,role=None):
+        spec=next((t['inputSchema'] for t in self.tools(role) if t['name']==name),None)
         require(spec and type(args) is dict and set(spec['required'])<=set(args)<=set(spec['properties']),'Invalid tool or arguments')
         for k,v in args.items():
             field=spec['properties'][k]
@@ -72,11 +99,22 @@ class Gateway:
                 require(type(v) in (int,float) and 0<v<=field['maximum'],'Invalid size or multiple')
         with self.lock:
             require(self.enabled,'Offline')
+            if self.ballot:
+                if role is not None:
+                    return self.ballot.vote(role,**args)
+                if name=='legends_scan':
+                    return self.ballot.start(**args)
+                if name=='legends_tally':
+                    result=self.ballot.tally(**args)
+                    if result['status']!='INCOMPLETE':
+                        self.quick.record('VOTE '+result['status'])
+                    return result
+                self.ballot.permit(args)
             if name=='legends_scan':
                 return self.quick.scan(**args)
             return self.quick.propose(**args)
 
-    def rpc(self,data):
+    def rpc(self,data,role=None):
         require(type(data) is dict and data.get('jsonrpc')=='2.0' and type(data.get('method')) is str,'Bad request')
         method=data['method']
         if 'id' not in data:
@@ -86,16 +124,16 @@ class Gateway:
         reply=dict(jsonrpc='2.0',id=data['id'])
         if method=='initialize':
             result=dict(protocolVersion=VERSION,capabilities=dict(tools=dict(listChanged=False)),
-                        serverInfo=dict(name='investment-legends',version='7.4.0-rc1'))
+                        serverInfo=dict(name='investment-legends',version='7.4.0-rc2'))
         elif method=='ping':
             result={}
         elif method=='tools/list':
-            result=dict(tools=TOOLS)
+            result=dict(tools=self.tools(role))
         elif method=='tools/call':
             params=data.get('params')
             try:
                 require(type(params) is dict,'Bad request')
-                value=self.call(params.get('name'),params.get('arguments'))
+                value=self.call(params.get('name'),params.get('arguments'),role)
                 result=dict(content=[dict(type='text',text=encode(value))],isError=False)
             except Exception as e:
                 # Give an actionable reason without returning account IDs or balances.
@@ -110,8 +148,12 @@ class Gateway:
                         if marker in str(e):
                             msg=hint
                             break
-                self.problem=issue(e)
-                result=dict(content=[dict(type='text',text='BLOCKED '+self.problem+'. '+msg+' Do not retry automatically.')],isError=True)
+                code=issue(e)
+                if role is None:
+                    self.problem=code
+                else:
+                    code,msg='V01','Check role, meeting, fields and prior submission.'
+                result=dict(content=[dict(type='text',text='BLOCKED '+code+'. '+msg+' Do not retry automatically.')],isError=True)
         else:
             return dict(reply,error=dict(code=-32601,message='Method not found'))
         return dict(reply,result=result)
@@ -121,10 +163,11 @@ class Gateway:
             start(status,[('Content-Type','application/json'),('Content-Length',str(len(raw))),('Cache-Control','no-store')])
             return [raw]
         auth=e.get('HTTP_AUTHORIZATION','')
+        role=next((r for r,t in self.seats.items() if auth.isascii() and secrets.compare_digest(auth,'Bearer '+t)),None)
         if (not self.enabled or e.get('REMOTE_ADDR')!='127.0.0.1' or e.get('HTTP_HOST')!=HOST
                 or e.get('PATH_INFO')!='/mcp' or e.get('QUERY_STRING') or 'HTTP_ORIGIN' in e
                 or any(k.startswith(('HTTP_FORWARDED','HTTP_X_FORWARDED','HTTP_SEC_FETCH')) for k in e)
-                or not auth.isascii() or not secrets.compare_digest(auth,'Bearer '+self.token)):
+                or not auth.isascii() or (role is None and (not self.token or not secrets.compare_digest(auth,'Bearer '+self.token)))):
             return reply('403 Forbidden')
         if e.get('REQUEST_METHOD')!='POST':
             return reply('405 Method Not Allowed')
@@ -133,7 +176,10 @@ class Gateway:
             count=int(e.get('CONTENT_LENGTH','0'))
             require(0<count<=8192,'Invalid body')
             data=json.loads(e['wsgi.input'].read(count).decode('utf8'),object_pairs_hook=no_duplicates)
-            result=self.rpc(data)
+            result=self.rpc(data,role)
+            if data['method'] in ('initialize','tools/list','tools/call'):
+                with self.lock:
+                    self.seen.add(role or 'chair')
             return reply('202 Accepted') if result is None else reply('200 OK',encode(result).encode())
         except Exception:
             return reply('400 Bad Request')

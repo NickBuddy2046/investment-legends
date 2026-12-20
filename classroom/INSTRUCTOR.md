@@ -1,14 +1,16 @@
 # 四大天王｜導師開班及驗收手冊
 
-**v7.4 RC1 · 先由導師驗收，再分批試教。** 目前只完成模擬測試。請保留一台不接 MT5 的投影電腦，示範使用虛構數字。課堂目標為能判斷合約、報價、風險及回執是否合格。學生毋須入金、開真倉或成交。
+**[RC2 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc2/STUDIO.md)**　開啟核票時必須按此指引設定五條獨立連線。一般單一主持人流程只適用於未開核票的模式。
+
+**v7.4 RC2 · 先由導師驗收，再分批試教。** 目前只完成模擬測試。請保留一台不接 MT5 的投影電腦，示範使用虛構數字。課堂目標為能判斷合約、報價、風險及回執是否合格。學生毋須入金、開真倉或成交。
 
 ## 派發前
 
 | 對象 | 派發內容 | 完成標準 |
 |---|---|---|
-| 全班 | [離線學生包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc1/downloads/Investment-Legends-v7.4-RC1-Student.zip) | 解壓後開 START.html，無需帳戶、網絡或安裝程式 |
-| 導師試機 | [Windows 完整測試包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc1/downloads/Investment-Legends-v7.4-RC1-One-Click-Installer.zip) | 解壓至新資料夾，只用 Classroom-Windows.cmd。其他入口包含正式交易功能，不派作入門練習 |
-| 已驗收的 OpenBot 組別 | [群組指引](../OPENBOT.md) · [五份技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc1/downloads/Investment-Legends-v7.4-RC1-OpenBot.zip) | 同一群組、四個獨立任務、本人授權同機插件、可取消 Demo 預覽 |
+| 全班 | [離線學生包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc2/downloads/Investment-Legends-v7.4-RC2-Student.zip) | 解壓後開 START.html，無需帳戶、網絡或安裝程式 |
+| 導師試機 | [Windows 完整測試包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc2/downloads/Investment-Legends-v7.4-RC2-One-Click-Installer.zip) | 解壓至新資料夾，只用 Classroom-Windows.cmd。其他入口包含正式交易功能，不派作入門練習 |
+| 已驗收的 OpenBot 組別 | [群組指引](../OPENBOT.md) · [五份技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc2/downloads/Investment-Legends-v7.4-RC2-OpenBot.zip) | 同一群組、四個獨立任務、本人授權同機插件、可取消 Demo 預覽 |
 
 **兩個 Demo 要分清。** 課堂視窗只接受 Demo，可做預檢、重算、取消，沒有送單入口。一般工作台的 Demo 確認會真的向券商模擬伺服器提交委託。課堂限制只作用於自己的程式，無法阻止其他軟件操作 MT5。投影時勿展示帳戶、持倉、餘額、token 或學生資料。
 

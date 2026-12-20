@@ -2,6 +2,7 @@
 import json
 
 ISSUES=(
+ ('V01',('四席核票',),'四席核票未通過','核對角色、回覆、時限及方向。分歧或觀望請停，不得代投。'),
  ('A01',('wrong mt5 account','教學模式只接受','unsupported contest','only demo'),'帳戶類型不符','請本人核對 MT5，教學模式只用專用 Demo。'),
  ('A02',('bound account','account/server','terminal changed','wrong terminal','帳戶模式不符'),'帳戶或終端已改變','結束配對，再核對正確的終端及伺服器。'),
  ('A03',('not connected','mt5 unavailable','mt5 disconnected','connect to selected','initialize failed','連接失敗'),'尚未連上終端','開啟並登入專用 Demo，確認所選 terminal64.exe。'),
@@ -36,7 +37,7 @@ def explain(code):
 
 
 def report(code,*,classroom,active,plugin,scanned,previewed,cancelled):
-    return json.dumps(dict(version='7.4-rc1',classroom=bool(classroom),active=bool(active),
+    return json.dumps(dict(version='7.4-rc2',classroom=bool(classroom),active=bool(active),
                            local_plugin_started=bool(plugin),scan=bool(scanned),preview=bool(previewed),
                            cancellation=bool(cancelled),issue=code if code in CODES or code=='OK' else 'X00'),
                       ensure_ascii=True,sort_keys=True)

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>四大天王｜班級覆習</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#102c39;font:16px/1.65 "Segoe UI","Microsoft JhengHei",sans-serif}
+main,header>div{max-width:1080px;margin:auto;padding:24px}header{background:#102c39;color:white}
+header small{color:#e5c38a;letter-spacing:2px}h1,h2,p{margin:6px 0}h2{font-size:20px}p,small{color:#516973}
+.flex,article{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+button,label{font:inherit;cursor:pointer;border:1px solid #bcd1cc;background:white;padding:8px 16px;color:#04665c;border-radius:8px}label{color:white;background:#04665c;border:none}
+button:hover,label:hover{box-shadow:0 0 0 3px #e5c38a}input{max-width:100%}
+section,article{padding:18px 22px;border-radius:14px;background:white;border:1px solid #d6e1df;margin:16px 0}article b{font-size:28px;color:#04665c;display:block}
+table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:9px 4px;border-bottom:1px solid #d6e1df}th{color:#526f79}progress{width:92%;accent-color:#04665c}td:nth-child(2){width:34%}strong{color:#99521b}
+@media(max-width:580px){main,section,article{padding:12px}td:nth-child(2){width:18%}button,label{padding:7px}body{font-size:14px}}
+@media print{.controls,button,input{display:none}header{background:white;color:#102c39}main,header>div,section{padding:6px}tr{break-inside:avoid}}
+</style></head><body>
+<header><div class="flex"><div><small>INVESTMENT LEGENDS　/　教學 7.4 RC2</small><h1>班級覆習</h1></div><button id="print">列印報告</button></div></header>
+<main><section class="controls"><div class="flex"><h2>收集同一班的座號成績</h2><button id="reset">清空本班</button></div>
+<p>每位學員完成九題後，在學習紀錄匯出 JSON。選取一批檔案，可分批加入。相同座號保留第一份，換班前請清空。</p>
+<input id="files" type="file" accept=".json" multiple aria-label="選取學員成績">
+<p id="status" role="status">只在這一頁計算。重新整理會清空，請先列印或儲存 PDF。</p></section>
+<article id="metrics"></article>
+<section><h2>最需要重講的題目</h2><p id="note"></p><table><thead><tr><th>主題</th><th>首次答對率</th><th>答對</th><th>答錯</th></tr></thead><tbody id="topics"></tbody></table></section>
+<section><div class="flex"><h2>個別跟進</h2><button id="toggle">顯示座號及錯題</button></div><div id="seats" hidden></div></section>
+<small>只統計已匯入的完成紀錄。可自行重做或修改，無法驗證身份、全班出席、交易能力或實際操作。投影及列印前請隱藏座號。</small></main>
+<script>
+'use strict'
+const el=k=>document.getElementById(k), records=new Map(), key=[1,2,0,1,2,0,1,2,0]
+const titles=['辨認標的','兩個候選','報價時效','交易成本','計算目標','風險與手數','獨立回覆','預覽重算','核對回執']
+const hints=['逐項核對基礎及盈虧幣別。','對照兩個合約大小和最小手數。','檢查 tick 時間及終端時鐘。','重算 Ask 減 Bid。','先找出 1R 再推算 3R。','最小手數超預算就停。','核對四位收件人和不同任務編號。','超過原來偏離上限要重新分析。','部分成交先查持倉及歷史，切勿重送。']
+function add(raw){
+ if(raw.length>512)return 'bad'
+ let r
+ try{r=JSON.parse(raw)}catch{return 'bad'}
+ if(!r||Object.keys(r).sort().join(',')!=='first,seat,version'||r.version!=='IL74.2'||typeof r.seat!=='string'||!/^[A-Z](0[1-9]|[1-9]\d)$/.test(r.seat)||!Array.isArray(r.first)||r.first.length!==9||!r.first.every(x=>[0,1,2].includes(x)))return 'bad'
+ if(records.has(r.seat))return 'duplicate'
+ records.set(r.seat,r.first.map((x,i)=>x===key[i]));return 'ok'
+}
+function draw(){
+ const n=records.size, rows=[...records.values()], results=key.map((_,i)=>({i,ok:rows.filter(a=>a[i]).length})).sort((a,b)=>a.ok-b.ok)
+ const mean=n?(results.reduce((s,t)=>s+t.ok,0)/n).toFixed(1):'—'
+ el('metrics').innerHTML='<div>已收座號<b>'+n+'</b></div><div>平均首次答對<b>'+mean+' / 9</b></div><div>首次全對<b>'+rows.filter(a=>a.every(Boolean)).length+'</b></div>'
+ const weak=results[0]
+ el('note').textContent=!n?'匯入第一份成績後按答對率排序。':weak.ok===n?'全部首次答對。請學員講解原因。':'建議先重講第 '+(weak.i+1)+' 題。'+hints[weak.i]
+ el('topics').innerHTML=results.map(({i,ok})=>'<tr><td>0'+(i+1)+'　'+titles[i]+'</td><td>'+(n?'<progress value="'+ok+'" max="'+n+'"></progress>':'—')+'</td><td>'+(n?Math.round(100*ok/n)+'%':'—')+'</td><td><strong>'+(n?n-ok:'—')+'</strong></td></tr>').join('')
+ el('seats').innerHTML=[...records.keys()].sort().map(s=>{let a=records.get(s),miss=key.flatMap((_,i)=>a[i]?[]:[i+1]);return '<p>'+s+'　 ·　'+(9-miss.length)+'/9　'+(miss.length?'重溫第 '+miss.join('、')+' 題':'全部首次答對')+'</p>'}).join('')
+}
+el('files').onchange=async e=>{
+ const files=[...e.target.files],count={ok:0,duplicate:0,bad:0}
+ e.target.disabled=el('reset').disabled=true
+ try{
+ for(const f of files){try{count[f.size>512?'bad':add(await f.text())]++}catch{count.bad++}}
+ el('status').textContent='加入 '+count.ok+' 份　·　重複 '+count.duplicate+' 份　·　格式不符或無法讀取 '+count.bad+' 份'
+ draw()
+ }finally{e.target.value='';e.target.disabled=el('reset').disabled=false}
+}
+el('toggle').onclick=()=>{el('seats').hidden=!el('seats').hidden;el('toggle').textContent=el('seats').hidden?'顯示座號及錯題':'隱藏座號及錯題'}
+el('reset').onclick=()=>{if(confirm('清空本頁所有成績？')){records.clear();el('status').textContent='已清空。';el('seats').hidden=true;el('toggle').textContent='顯示座號及錯題';draw()}}
+el('print').onclick=()=>window.print()
+draw()
+</script></body></html>

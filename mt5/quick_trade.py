@@ -5,6 +5,7 @@ import re
 import secrets
 import time
 import uuid
+import review_log
 from council_plan import structure, calculate
 from trade_core import (SCHEMA, require, valid_symbol, broker_num,
                         connected_account, preview, send_approved, tick_data, utc_now, stamp)
@@ -96,12 +97,21 @@ class Quick:
         self.limits=replace(limits,symbol=self.symbol).check()
         self.deadline=time.monotonic()+8*3600
         self.closed=False
+        self.ballot=None
+        self.log_failed=False
         self.scans={}
         self.pending=None
         self.verify()
         if not api.symbol_info(self.symbol).visible:
             require(api.symbol_select(self.symbol,True),'未能加入市場報價')
         self.verify()
+
+    def record(self,event,view=None,rule=None):
+        try:
+            review_log.write(self,event,view,rule)
+        except Exception:
+            # This optional teaching log must never change a broker outcome.
+            self.log_failed=True
 
     def stop(self):
         self.closed=True
@@ -162,6 +172,9 @@ class Quick:
 
     def build(self,side,rule,expected=None):
         require(self.pending is None,'已有待核對預覽')
+        if self.ballot:
+            self.ballot.check(self.ballot.meeting)
+            require(expected and expected==self.ballot.base and side==self.ballot.allowed,'四席核票未通過')
         current=self.market(side)
         if expected is not None:
             self.compare(expected,current)
@@ -178,7 +191,12 @@ class Quick:
         self.review_base=deepcopy(expected or current)
         self.compare(self.review_base,dict(bid=view.bid,ask=view.ask,m15=structure(self.api,self.symbol,utc_now())))
         self.check()
-        self.pending=(view,dict(rule),time.monotonic()+max(0,60-(utc_now()-now).total_seconds()))
+        expiry=time.monotonic()+max(0,60-(utc_now()-now).total_seconds())
+        if self.ballot:
+            self.ballot.check(self.ballot.meeting)
+            expiry=min(expiry,self.ballot.until)
+        self.pending=(view,dict(rule),expiry)
+        self.record('PREVIEW',view,rule)
         return view
 
     def propose(self,scan_id,symbol,side,method,rr,risk_share,mode,atr=None):
@@ -194,21 +212,31 @@ class Quick:
         return dict(status='LOCAL_PREVIEW_ONLY',symbol=symbol,side=side,submitted=False)
 
     def cancel(self):
+        if self.pending:
+            self.record('CANCEL',*self.pending[:2])
+        if self.ballot:
+            self.ballot.clear()
         self.pending=None
         self.scans.clear()
 
     def refresh(self):
         require(self.pending,'沒有預覽')
         view,rule,_=self.pending
-        self.cancel()
+        self.pending=None
+        self.scans.clear()
+        self.record('REPRICE',view,rule)
         return self.build(view.ticket['side'],rule,self.review_base)
 
     def approve_here(self,displayed):
         require(not self.classroom,'教學模式不允許送單')
         require(self.pending and self.pending[0] is displayed,'請重新核對預覽')
         view,rule,expiry=self.pending
-        self.cancel()
+        self.pending=None
+        self.scans.clear()
         def guard():
+            if self.ballot:
+                self.ballot.check(self.ballot.meeting)
+                require(view.ticket['side']==self.ballot.allowed,'四席核票未通過')
             self.check()
             require(time.monotonic()<expiry,'預覽已過期')
             i=self.api.symbol_info(self.symbol)

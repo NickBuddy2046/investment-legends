@@ -8,6 +8,9 @@ from trade_core import require
 from guidance import issue, explain, report
 from link_gateway import bind
 from quick_trade import Quick, discover
+from roundtable import ROLES
+import readiness
+import review_log
 from quick_mcp import Gateway, PORT, URL, credential
 
 
@@ -49,6 +52,10 @@ class QuickPanel:
         self.connect=ttk.Checkbutton(row,text='啟用本機 OpenBot MCP',variable=self.plugin)
         self.connect.pack(side='left')
         ttk.Button(row,text='插件設定',command=self.settings).pack(side='left',padx=6)
+        self.strict=tk.BooleanVar(value=self.classroom)
+        self.gate=ttk.Checkbutton(row,text='插件四席核票',variable=self.strict)
+        self.gate.pack(side='left')
+        ttk.Button(row,text='席位密鑰',command=self.keys).pack(side='left',padx=3)
         self.enable=ttk.Button(row,text='啟用此合約',command=self.start)
         self.enable.pack(side='right')
         self.asset.trace_add('write',self.reset)
@@ -56,8 +63,11 @@ class QuickPanel:
         ttk.Label(f,textvariable=self.status,wraplength=625,foreground='#075a78').pack(anchor='w',pady=8)
         local=ttk.Frame(f); local.pack(fill='x')
         ttk.Label(local,text='手動預覽用 M15 結構止損、2R、已核准風險預算的一半').pack(side='left')
+        self.manual_buttons=[]
         for side in ('BUY','SELL'):
-            ttk.Button(local,text=side+' 預覽',command=lambda s=side:self.manual(s)).pack(side='left',padx=3)
+            button=ttk.Button(local,text=side+' 預覽',command=lambda s=side:self.manual(s))
+            button.pack(side='left',padx=3)
+            self.manual_buttons.append(button)
         box=ttk.LabelFrame(f,text='本機預覽  /  以 MT5 回執為準',padding=12)
         box.pack(fill='both',expand=True,pady=8)
         self.label=tk.Label(box,textvariable=self.detail,font=('Segoe UI',11,'bold'),anchor='w',
@@ -72,7 +82,41 @@ class QuickPanel:
         if not self.classroom: self.send.pack(side='right')
         ttk.Button(row,text='複製排錯摘要',command=self.copy_report).pack(side='right',padx=3)
         ttk.Label(f,text='滑點、跳空及交易成本可能令實際損失高於估算。請勿授權 AI 操作此視窗。').pack(anchor='w',pady=5)
+        tools=ttk.Frame(f)
+        tools.pack(fill='x')
+        ttk.Button(tools,text='連線檢查',command=self.health).pack(side='left')
+        ttk.Button(tools,text='私人覆盤',command=self.history).pack(side='left',padx=4)
+        self.seat_status=tk.StringVar(value='核票須啟用 MCP。研究文字及預覽只存本機。')
+        ttk.Label(tools,textvariable=self.seat_status,foreground='#086952').pack(side='left')
         self.poll()
+
+    def health(self):
+        messagebox.showinfo('連線檢查',readiness.session(self.gateway),parent=self.w)
+
+    def history(self):
+        try:
+            require(self.gateway,'請先啟用合約')
+            review_log.review(self.w,self.gateway.quick)
+        except Exception as e:
+            self.error(e)
+
+    def keys(self):
+        if self.gateway:
+            messagebox.showinfo('席位設定','請先結束配對，在私人畫面設定。',parent=self.w)
+            return
+        role=simpledialog.askstring('選取研究席位','請先停止投影。每個 Bot 只配置自己的一份。輸入下列其中一個名稱\n'+'   /   '.join(ROLES),parent=self.w)
+        if not role: return
+        role=role.strip().lower()
+        if role not in ROLES:
+            messagebox.showwarning('未選席位','請核對英文名稱。',parent=self.w)
+            return
+        try:
+            if messagebox.askyesno('私人畫面',URL+'\n顯示 '+role+' 專用密鑰？只填入該席位的插件連線，勿貼入聊天。',parent=self.w):
+                simpledialog.askstring(role,'只供本人複製，不要共用。',initialvalue=credential(role=role),parent=self.w)
+            elif messagebox.askyesno('重設密鑰','確定重設 '+role+'？原有插件須重新設定。',parent=self.w):
+                credential(True,role)
+        except Exception as e:
+            self.error(e)
 
     def reset(self,*args):
         self.options=[]
@@ -130,6 +174,9 @@ class QuickPanel:
             label=f'{b.mode} {b.account.login}'
             notice='真實資金有損失風險。' if self.live.get() else '只限 Demo。'
             notice+=('\n准許同機插件讀取此合約行情及請求預覽。' if self.plugin.get() else '\n只在本機手動預覽。')
+            strict=self.plugin.get() and self.strict.get()
+            notice+='\n核票開啟，須四席同向。手動預覽停用。' if strict else '\n未啟用四席核票。'
+            notice+='\n最近 200 項研究文字與預覽保存在本機。請勿填寫私隱。'
             if self.classroom:
                 require(b.mode=='DEMO' and not self.live.get(),'教學模式只接受 Demo')
                 if not messagebox.askokcancel('啟用教學預覽',f'只供 Demo 試算，沒有送單功能。\n{i.name} · 合約 {i.trade_contract_size} · {i.currency_profit}\n會加入市場報價。{notice}',parent=self.w): return
@@ -141,14 +188,17 @@ class QuickPanel:
                 f'會將所選合約加入市場報價。每次本人按確認才送單。\n同意請輸入 {label}',parent=self.w)
             if answer is None: return
             q=Quick(self.desk.api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom)
-            g=Gateway(q,credential() if self.plugin.get() else '')
+            seats={r:credential(role=r) for r in ROLES} if strict else None
+            g=Gateway(q,credential() if self.plugin.get() else '',seats)
             if self.plugin.get():
                 from waitress import create_server
                 self.server=create_server(g,host='127.0.0.1',port=PORT,threads=2,clear_untrusted_proxy_headers=False,
                     channel_timeout=15,max_request_body_size=8192,max_request_header_size=8192,expose_tracebacks=False)
                 threading.Thread(target=self.server.run,daemon=True).start()
             self.gateway=g
-            for widget in (self.connect,self.enable,self.real,self.entry,self.scanbutton,self.combo):
+            if strict:
+                for button in self.manual_buttons: button.configure(state='disabled')
+            for widget in (self.gate,self.connect,self.enable,self.real,self.entry,self.scanbutton,self.combo):
                 widget.configure(state='disabled')
             self.code='OK'
             who='教學 Demo' if self.classroom else f'{label} · {b.account.server}'
@@ -162,6 +212,7 @@ class QuickPanel:
             with self.gateway.lock:
                 q=self.gateway.quick
                 require(q.pending is None,'已有待核對預覽')
+                require(not q.ballot,'四席核票模式停用手動預覽')
                 q.build(side,dict(method='swing',rr=2,risk_share=.5))
                 self.show()
         except Exception as e: self.error(e)
@@ -200,6 +251,14 @@ class QuickPanel:
         if g and g.lock.acquire(blocking=False):
             try:
                 q=g.quick
+                ballot=g.ballot
+                hint='未啟用四席核票'
+                if ballot:
+                    left=max(0,int(ballot.until-time.monotonic()))
+                    hint='四席核票   '+str(len(ballot.votes))+'/4   ·   '+(str(left)+' 秒' if left else '等待新一輪')
+                    if ballot.final_id:
+                        hint+='   /   '+(ballot.allowed or '觀望')
+                self.seat_status.set('覆盤紀錄不完整，請檢查磁碟。' if q.log_failed else hint)
                 if g.problem:
                     self.code=g.problem
                     self.status.set(explain(g.problem))

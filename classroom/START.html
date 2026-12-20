@@ -30,7 +30,7 @@ footer{padding-block:20px;font-size:13px}.results{width:100%;border-collapse:col
 <div class="grid"><aside class="panel"><div class="progress"><div class="flex"><strong>練習進度</strong><small id="count"></small></div><div class="track"><div id="meter"></div></div></div><nav id="nav" aria-label="練習項目"></nav></aside>
 <section class="panel" id="stage" aria-live="polite"></section></div>
 <noscript>請用啟用 JavaScript 的瀏覽器開啟下載後的 START.html。</noscript></main>
-<footer class="flex"><span>四大天王　／　7.4 RC1　·　全部數據均為虛構案例</span><span>紀錄只留喺今次頁面，關閉前可列印保存。</span></footer>
+<footer class="flex"><span>四大天王　／　7.4 RC2　·　全部數據均為虛構案例</span><span>紀錄只留喺今次頁面，關閉前可列印保存。</span></footer>
 <script>
 'use strict';
 const data=[
@@ -68,14 +68,29 @@ function show(i){
  el('back').onclick=()=>i?show(i-1):summary();
  el('next').onclick=()=>{i===data.length-1?summary():show(i+1);stage.scrollIntoView({block:'start'})};
 }
+function reportFor(seat){
+ if(!/^[A-Z](0[1-9]|[1-9]\d)$/.test(seat)||!state.every((a,i)=>done(i)))return null;
+ return {version:'IL74.2',seat,first:state.map(a=>a[0])};
+}
+function submitFile(){
+ const seat=(prompt('請輸入導師派發的座號，例如 A08。檔案只含版本、座號和九題的第一次答案。請自行交給導師。')||'').trim().toUpperCase();
+ if(!seat)return;
+ const r=reportFor(seat);
+ if(!r)return alert('請完成全部題目，並用一個英文字母加兩位數字（01 至 99）作座號。');
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(r)],{type:'application/json'}));
+ link.download='IL74-'+seat+'.json';document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+}
 function summary(){
  current=-1;nav();
  const first=data.filter((q,i)=>state[i][0]===q[7]).length, pending=data.findIndex((q,i)=>!done(i));
  stage.innerHTML='<div class="kicker">四大天王　／　個人練習紀錄</div><h2>首次答對 '+first+' / '+data.length+'</h2><p class="muted">'+(pending<0?'全部完成。請試講解一次點樣核對合約同避免重複送單。':'未完成題目可隨時返回練習。')+'</p>'+
  '<table class="results"><thead><tr><th>主題</th><th>首次</th><th>狀態</th><th>參考</th></tr></thead><tbody>'+data.map((q,i)=>'<tr><td>'+pad(i+1)+'　'+q[0]+'</td><td>'+(state[i].length?(state[i][0]===q[7]?'正確':'再練'):'—')+'</td><td>'+(done(i)?'完成':'待完成')+'</td><td>'+q[9]+'</td></tr>').join('')+'</tbody></table>'+
- '<small>只反映虛構案例練習。沒有核實真實帳戶、OpenBot 連線或交易能力。</small><div class="actions flex"><button class="quiet" id="again">重新開始</button><button class="quiet" id="return">回到練習</button><button class="primary" id="print">列印 / 存成 PDF</button></div>';
+ '<small>只反映虛構案例練習。沒有核實真實帳戶、OpenBot 連線或交易能力。</small><div class="actions flex"><button class="quiet" id="again">重新開始</button><button class="quiet" id="return">回到練習</button>'+(pending<0?'<button class="primary" id="export">匯出座號成績</button>':'')+'<button class="primary" id="print">列印 / 存成 PDF</button></div>';
  el('again').onclick=()=>{if(confirm('清除本次練習紀錄？')){state=data.map(()=>[]);show(0)}};
  el('return').onclick=()=>show(pending<0?0:pending);
+ if(pending<0)el('export').onclick=submitFile;
  el('print').onclick=()=>window.print();
 }
 el('summary').onclick=summary;show(0);
