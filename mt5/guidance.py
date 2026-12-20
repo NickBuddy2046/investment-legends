@@ -16,6 +16,7 @@ ISSUES=(
  ('Q04',('偏離','price moved','quote moved','quote/risk','掃描已失效','行情已過期'),'報價偏離或掃描失效','作廢舊預覽，重新掃描及分析。'),
  ('R01',('minimum lot','lot outside','risk cap','risk share','保證金','風險預算','margin exceeds','free-margin'),'手數、風險或保證金不符','核對最小手數、步進及保證金。最小手數也超額就跳過。'),
  ('R02',('existing positions','pending orders','exposure changed','cannot verify open'),'未能確認空倉','檢查全帳戶持倉及掛單，使用另一個空倉 Demo 練習。'),
+ ('R05',('r05 order_check',),'MT5 未回傳預檢結果','請重連工作台，記下本機 API 錯誤碼。沒有送單。'),
  ('R03',('order_check','sl/tp','stop on wrong','invalid tp','unsupported fok'),'券商預檢未通過','在本機核對品種規格、止損距離及交易時段。'),
  ('R04',('unresolved','duplicate proposal','receipt record'),'先核對上次回執','查 MT5 歷史、持倉及本機紀錄，禁止重送。'),
  ('P01',('已有待核對','待確認','another ticket'),'已有預覽','先核對或取消上一份預覽。'),
@@ -38,7 +39,7 @@ def explain(code):
 
 
 def report(code,*,classroom,active,plugin,scanned,previewed,cancelled):
-    return json.dumps(dict(version='7.4-rc3',classroom=bool(classroom),active=bool(active),
+    return json.dumps(dict(version='7.4-rc4',classroom=bool(classroom),active=bool(active),
                            local_plugin_started=bool(plugin),scan=bool(scanned),preview=bool(previewed),
                            cancellation=bool(cancelled),issue=code if code in CODES or code=='OK' else 'X00'),
                       ensure_ascii=True,sort_keys=True)

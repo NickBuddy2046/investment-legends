@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import tkinter as tk
 from classroom import Classroom, PracticeAPI
-from trade_core import require, connected_account, make_ticket, preview
+from trade_core import TradeError, require, connected_account, make_ticket, preview
 from demo_feed import adapt, matches_profile
 from quick_trade import contract, discover
 from council_plan import calculate
@@ -22,11 +22,29 @@ class DemoAPI(PracticeAPI):
         require(key==self._pinned,'Bound account or terminal changed')
         return a
 
+    @staticmethod
+    def wire(request):
+        # Optional broker comments are not required. UUIDs stay in the local ledger.
+        return {k:v for k,v in request.items() if k!='comment'}
+
+    def order_check(self,request):
+        connected_account(self)
+        result=self._api.order_check(self.wire(request))
+        if result is None:
+            # Read immediately. Subsequent terminal_info/account_info overwrite this.
+            last=getattr(self._api,'last_error',lambda:None)()
+            code=last[0] if isinstance(last,tuple) and last and type(last[0]) is int else '?'
+            msg=str(last[1]).casefold() if isinstance(last,tuple) and len(last)>1 else ''
+            field=next((k for k in request if "'"+k+"'" in msg or '"'+k+'"' in msg),'')
+            raise TradeError(f'R05 order_check / MT5 API {code} {field} · 未送單，請重連工作台及核對終端')
+        connected_account(self)
+        return result
+
     def order_send(self,request):
         connected_account(self)
         require(request.get('action')==self.TRADE_ACTION_DEAL and request.get('sl',0)>0
                 and request.get('tp',0)>0,'Missing protection')
-        return self._api.order_send(request)
+        return self._api.order_send(self.wire(request))
 
 
 class DemoDesk(Classroom):
@@ -50,16 +68,24 @@ def probe(desk,b,info,asset):
     if matches_profile(b,info):
         lines.append(f'已核實 1 手 = 1 BTC  ·  時差 {api.offset} 秒  ·  M15 已同步')
     for side in ('BUY','SELL'):
-        values=calculate(api,limits,side,dict(method='swing',rr=2,risk_share=.5),True)
-        item=make_ticket(info.name,side,**values)
-        v=preview(api,item,limits,binding=b)
+        # Read-only only. A moving reference can be re-sampled before a
+        # preview exists. No retry of broker errors or approved submissions.
+        for attempt in range(3):
+            try:
+                values=calculate(api,limits,side,dict(method='swing',rr=2,risk_share=.5),True)
+                item=make_ticket(info.name,side,**values)
+                v=preview(api,item,limits,binding=b)
+                break
+            except TradeError as exc:
+                if attempt==2 or str(exc)!='Price moved beyond approved reference; new ticket needed':
+                    raise
         require(v.risk_estimate<=v.risk_budget*.5,'risk share exceeds budget')
         connected_account(desk.api,binding=b)
         lines.append(f"{side}   {item['volume']:g} 手   ·   SL {item['sl']:.12g}   TP {item['tp']:.12g}   ·   order_check 0")
     return '\n'.join(lines+['只測試當刻條件，尚未啟用。成交需以 MT5 回報為準。','本人按「啟用此合約」後才可另建預覽及確認。'])
 
 
-if __name__=='__main__':
+def main():
     import MetaTrader5
     root=tk.Tk()
     DemoDesk(root,MetaTrader5)

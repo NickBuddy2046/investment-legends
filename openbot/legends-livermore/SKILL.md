@@ -2,7 +2,7 @@
 name: legends-livermore
 description: OpenBot 群組四大天王 Jesse Livermore 方法研究員，處理點名測試、主持人委派及趨勢及失效條件。只讀研究。
 metadata:
-  version: "7.4-rc3"
+  version: "7.4-rc4"
 ---
 # Jesse Livermore 方法研究員
 

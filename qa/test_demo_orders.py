@@ -84,6 +84,30 @@ class DemoOrders(unittest.TestCase):
         self.assertEqual(result.count('order_check 0'),2)
         self.assertFalse(self.api.sent or self.j.rows())
 
+    def test_demo_wire_identical_and_no_comment(self):
+        req=dict(action=1,symbol='BITCOIN',volume=.01,type=0,sl=1.,tp=3.,comment='IL5-abc')
+        with patch.object(self.api,'order_check',return_value=NS(retcode=0)) as c, patch.object(self.api,'order_send') as send:
+            self.proxy.order_check(req)
+            self.proxy.order_send(req)
+            self.assertEqual(c.call_args,send.call_args)
+            self.assertEqual(c.call_args.args[0],{k:v for k,v in req.items() if k!='comment'})
+            self.assertIn('comment',req)
+
+    def test_api_failure_sanitized_never_retried(self):
+        with patch.object(self.api,'order_check',return_value=None) as c, patch.object(self.api,'last_error',create=True,return_value=(-2,"Invalid 'symbol' private")):
+            with self.assertRaises(TradeError) as err:
+                probe(self.d,self.b,self.api.info,'BTC')
+            self.assertIn('MT5 API -2 symbol',str(err.exception))
+            self.assertNotIn('private',str(err.exception))
+            self.assertEqual(c.call_count,1)
+            self.assertFalse(self.api.sent or self.j.rows())
+
+    def test_read_only_drift_is_bounded(self):
+        with patch('demo_orders.preview',side_effect=TradeError('Price moved beyond approved reference; new ticket needed')) as call:
+            self.assertRaises(TradeError,probe,self.d,self.b,self.api.info,'BTC')
+            self.assertEqual(call.call_count,3)
+            self.assertFalse(self.api.sent or self.j.rows())
+
     def test_reject_drift_after_preview(self):
         q=self.quick()
         v=q.build('SELL',dict(method='swing',rr=2,risk_share=.5))

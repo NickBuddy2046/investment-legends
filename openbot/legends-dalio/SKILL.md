@@ -2,7 +2,7 @@
 name: legends-dalio
 description: OpenBot 群組四大天王 Ray Dalio 方法研究員，處理點名測試、主持人委派及宏觀情境及流動性。只讀研究。
 metadata:
-  version: "7.4-rc3"
+  version: "7.4-rc4"
 ---
 # Ray Dalio 方法研究員
 

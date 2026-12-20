@@ -2,7 +2,7 @@
 name: legends-chair
 description: OpenBot 群組的四大天王主持人。核對現有成員、分發共同資料、收齊獨立研究、整理共識與分歧。支援點名、單人、會議、券商代號掃描及快速預覽。無交易權。
 metadata:
-  version: "7.4-rc3"
+  version: "7.4-rc4"
 ---
 # 四大天王群組主持人
 

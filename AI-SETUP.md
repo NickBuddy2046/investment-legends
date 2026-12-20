@@ -1,18 +1,18 @@
 # 四大天王 Windows 本機 AI 自助安裝
 
-**[RC3 · Demo 下單及雙向預檢](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc3/DEMO-ORDERS.md)**　用戶明確要求在 Demo 實際送單時，使用 Demo-Trading-Windows.cmd，或將安裝指令的 --open 換成 --demo-orders。只供預覽的課堂模式仍用 --classroom。三個參數互斥。本人啟用及逐單確認，禁止 AI 代按。
+**[RC4 · Demo 下單及雙向預檢](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/DEMO-ORDERS.md)**　用戶明確要求在 Demo 實際送單時，使用 Demo-Trading-Windows.cmd，或將安裝指令的 --open 換成 --demo-orders。只供預覽的課堂模式仍用 --classroom。三個參數互斥。本人啟用及逐單確認，禁止 AI 代按。
 
-**[RC3 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc3/STUDIO.md)**　開啟核票時必須按此指引設定五條獨立連線。一般單一主持人流程只適用於未開核票的模式。
+**[RC4 導師指引 · 班級統計、課前自檢、四席核票及私人覆盤](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/STUDIO.md)**　開啟核票時必須按此指引設定五條獨立連線。一般單一主持人流程只適用於未開核票的模式。
 
 **教學模式優先。** 若用戶要求課堂、示範、預覽練習，僅用 --classroom，將以下 PowerShell 安裝命令末尾的 --open 換成 --classroom，不能同時使用。若只需離線練習，直接用學生包，不執行安裝。PeerFrame OpenBot 課堂用 --target openbot 保留便攜技能，另在 OpenBot 本人分配。啟動後確認 launcher 為 Classroom-Windows.cmd，回報後即停。不要改用交易入口。下文的交易說明只適用於明確要求標準版的用戶。
 
-**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc3/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
+**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/QUICK.md)**　同機 OpenBot Server 已設定插件可請主持人直接要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
-**先分辨宿主。** 如目標是 PeerFrame OpenBot 群組內現有的四位 Bot，先按 [群組安裝及點名](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc3/OPENBOT.md) 操作。只需群組研究時到此停止。用戶要求快速交易時，在 MT5 電腦以 --target openbot 安裝便攜技能及工作台，再按 QUICK.md 由本人設定插件。禁止代替本人確認或查看密鑰。下方的 OpenBot CLI 和工作區選項不會修改群組成員、指派或驗證伺服器技能。若另有要求安裝 MT5，才在私人本機環境繼續。
+**先分辨宿主。** 如目標是 PeerFrame OpenBot 群組內現有的四位 Bot，先按 [群組安裝及點名](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/OPENBOT.md) 操作。只需群組研究時到此停止。用戶要求快速交易時，在 MT5 電腦以 --target openbot 安裝便攜技能及工作台，再按 QUICK.md 由本人設定插件。禁止代替本人確認或查看密鑰。下方的 OpenBot CLI 和工作區選項不會修改群組成員、指派或驗證伺服器技能。若另有要求安裝 MT5，才在私人本機環境繼續。
 
-這是給本機 AI 工具的安裝步驟。只在用戶要求安裝時執行。目標是 v7.4 RC3 原版六個 Skills 及可選的 MT5 Trade Desk。已安裝 AI 主程式及券商 MT5 終端的用戶，直接將以下一段交給同機 AI 即可。
+這是給本機 AI 工具的安裝步驟。只在用戶要求安裝時執行。目標是 v7.4 RC4 原版六個 Skills 及可選的 MT5 Trade Desk。已安裝 AI 主程式及券商 MT5 終端的用戶，直接將以下一段交給同機 AI 即可。
 
-> 請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc3/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
+> 請按 https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/AI-SETUP.md 幫我在這部 Windows 電腦安裝四大天王六個 Skills 及 MT5 工作台，缺少 Python 可安裝用戶版。請核對檔案並開啟工作台，停在 Demo 配對前。不要登入、改交易權限、啟用真倉或下單。
 
 ## 先核對環境
 
@@ -20,7 +20,7 @@
 - 使用原生 Windows x64 CPython 3.10 至 3.14，含 tkinter、venv 和 ensurepip。優先使用已安裝的相容 Python。可用 `py -0p` 或已知的本機 Python 路徑核對。檢查輸出必須是 win32、64 位、相容版本。不要使用 Microsoft Store 佔位執行檔。
 - 如完全沒有相容 Python 且用戶同意安裝用戶版，可使用 Windows 官方 WinGet 來源，執行 `winget install --exact --id Python.Python.3.13 --source winget --scope user --architecture x64 --silent --disable-interactivity`。安裝後重新找出 python.exe 並再核對。若需條款同意、企業批准或用戶操作，通知用戶處理，勿自行接受或繞過限制。[Python 官方下載](https://www.python.org/downloads/windows/)。
 - 只選自己正在使用的宿主。標準目錄對應 Codex CLI 或 IDE 用 `codex`、Claude Code 用 `claude`、Hermes 用 `hermes`、OpenClaw 用 `openclaw`。若使用已確認的自訂 Skills 目錄，改用 `--target generic --skills-dir "實際現有絕對路徑"`。若無法識別安裝位置，先查宿主設定，不要猜測或同時安裝到其他 AI。
-- OpenBot 工作區版用 `--target openbot --workspace "現有工作區根目錄絕對路徑"`。OpenBot CLI 用 `--target openbot`，此模式只提供便攜副本，啟動時需指定 `-s "$HOME/.investment-legends/skills"`。詳見[各平台安裝方式](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc3/docs/PLATFORMS.md)。
+- OpenBot 工作區版用 `--target openbot --workspace "現有工作區根目錄絕對路徑"`。OpenBot CLI 用 `--target openbot`，此模式只提供便攜副本，啟動時需指定 `-s "$HOME/.investment-legends/skills"`。詳見[各平台安裝方式](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/docs/PLATFORMS.md)。
 
 ## 由 AI 執行安裝
 
@@ -34,20 +34,20 @@ $ErrorActionPreference = 'Stop'
 if ($LASTEXITCODE -ne 0) { throw 'Compatible Windows Python required' }
 $folder = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString('N')))
 $scriptFile = Join-Path $folder.FullName 'ai_setup.py'
-$source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc3/ai_setup.py'
+$source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/ai_setup.py'
 Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $scriptFile
 $hash = (Get-FileHash -LiteralPath $scriptFile -Algorithm SHA256).Hash
-if ($hash -ne '6213F48FB1AAF0C1E92A517E23B34F999FEEE7F4827306F26D73160D44780568') { throw 'Wrong setup file. Stop.' }
+if ($hash -ne 'DE78724FCA0E4852563CFC7FA59A9BD09E47C306F4C4577C122E3B62ADECFCC3') { throw 'Wrong setup file. Stop.' }
 & $pythonExe -I -B $scriptFile @targetArgs --open
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```
 
-安裝器自行下載[RC3 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc3/downloads/Investment-Legends-v7.4-RC3-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
+安裝器自行下載[RC4 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc4/downloads/Investment-Legends-v7.4-RC4-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
 
 ## 安裝結果
 
 1. 讀取 JSON。只有 `ok=true` 代表本次所選步驟完成。分別回報 `skills_verified`、`skill_folders`、`desk_dependencies_verified`、`desk_process` 與 `launcher`。程序啟動不代表 MT5 已連線。若失敗，列明 `phase`、錯誤及已完成部分，勿洩露敏感資料。
 2. 用宿主技能清單或實際讀取確認六個角色。若必須重開對話，請告知用戶開新對話後輸入「請實際讀取六個 legends 技能，列出名稱及用途，不建立工單」。只驗證了檔案時，將宿主載入標為待驗證。
-3. 告知用戶下次可開 `%LOCALAPPDATA%\InvestmentLegends\apps\v7.4-rc3\Connect-MT5-Windows.cmd`。首次請本人按[本機配對說明](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc3/LINK-START.md)登入獨立 Demo、核對終端與風控、選本機自動配對。要用四大天王自動計算時，在配對前由用戶勾選「四大天王試算」。[操作與報價診斷](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc3/COUNCIL.md)。提醒用戶只有在配對完成後才另行要求查報價。
+3. 告知用戶下次可開 `%LOCALAPPDATA%\InvestmentLegends\apps\v7.4-rc4\Connect-MT5-Windows.cmd`。首次請本人按[本機配對說明](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/LINK-START.md)登入獨立 Demo、核對終端與風控、選本機自動配對。要用四大天王自動計算時，在配對前由用戶勾選「四大天王試算」。[操作與報價診斷](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc4/COUNCIL.md)。提醒用戶只有在配對完成後才另行要求查報價。
 4. 到這裏停止。測試候選版尚未通過券商實機驗收。AI 安裝期間不得讀取帳戶密碼、配對檔或本人確認碼，不得操控工作台、瀏覽器或 MT5，也不得改交易權限、開 LIVE、建立工單或送單。安裝後請將 AI 執行權限收窄至必要工具。
 

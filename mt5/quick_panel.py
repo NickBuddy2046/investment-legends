@@ -131,6 +131,9 @@ class QuickPanel:
 
     def error(self,e):
         self.code=issue(e)
+        if self.demo_orders and self.code=='R05':
+            self.status.set(str(e))
+            return
         self.status.set(explain(self.code) if self.classroom or self.code!='X00' else 'X00  ·  '+str(e))
 
     def copy_report(self):

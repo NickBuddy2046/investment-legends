@@ -1,5 +1,5 @@
 {
-  "version": "7.4-rc3",
+  "version": "7.4-rc4",
   "skills": {
     "legends-buffett": {
       "README.md": "b04439181ca9f4e5bc0b60aa50b3cb7f7ccb29bb45b90755fc33de1efe02dfe4",
@@ -54,15 +54,15 @@
       "references/evidence.md": "ed381999f394a9b913e29309ae303210f8ce3a97aed3a9d9e62cf16f8a0cfca0"
     },
     "legends-council": {
-      "SKILL.md": "38230888186f8847f6d3cbb227a85e55f2b67aad81ab45a078a42c4b20b62506",
+      "SKILL.md": "1c839ad7fc5c7b9fffae37c0c3083e1980d6416e00b621d429d8120ce19d428e",
       "references/bridge.md": "c5810f8ed406e11a8301411da84b02605f593d24e20c277b3f2a04f995c3ca1e",
       "references/market-data.md": "3dce68700711867dafa148cd012499147c3b1d2155958ed6b0ed65461474fcfd",
-      "references/team.md": "5bfe35b42e8e46972c246c65b71f93013b9fa4db05ea3580e93201b9155c07c5",
+      "references/team.md": "156b67b195595af29ef7ea93b2df5760b687e3867d289ebe0b1d1e8e714c6d10",
       "scripts/bridge_client.py": "6005c6f4df645491cc8c74a31cac4b9bb52658a300d26969c8613dbed01c1696",
       "scripts/team.py": "ce5f78a648b2bfb5278c176cf898d2e23c61e6422442c9a26eeccc5930b6c702"
     },
     "legends-execution": {
-      "SKILL.md": "8eb03e0e1b93b3df6046ffe95cd76b1ec02461f3562c6e2b22718cbed6304c23",
+      "SKILL.md": "bf2330ea6a4c36d1f4ebe8fc24c2c2e93de385f27d1fac3e8ea97a9fb9e432d1",
       "assets/example-expired.json": "b92c2d865e6181804e23a390f10e3b53066ea8dfbae6dd54c55b3d75500a006c",
       "references/bridge.md": "c5810f8ed406e11a8301411da84b02605f593d24e20c277b3f2a04f995c3ca1e",
       "references/link.md": "5f2997a27e022f7c02df5533dc261e918bb2ec4c2668f2932b4b43e4f1276643",

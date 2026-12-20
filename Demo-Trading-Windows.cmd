@@ -14,7 +14,7 @@ if not exist "%PY%" goto fail
 "%PY%" -c "import MetaTrader5, tkinter, waitress; assert MetaTrader5.__version__ == '5.0.6231'" >nul 2>&1
 if errorlevel 1 goto fail
 :open
-"%PY%" -E -s -B "%~dp0mt5\demo_orders.py"
+"%PY%" -E -s -B "%~dp0mt5\demo_launcher.py"
 if errorlevel 1 goto fail
 exit /b 0
 :fail

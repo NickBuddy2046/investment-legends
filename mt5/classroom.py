@@ -48,7 +48,7 @@ class Classroom:
         self.api=self.api_class(api)
         self.conn_path=None
         self.journal=Journal(Path(os.environ['LOCALAPPDATA'])/'InvestmentLegends'/'demo-attempts.sqlite3')
-        root.title('Investment Legends   /   Demo 交易   ·   7.4 RC3' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC3')
+        root.title('Investment Legends   /   Demo 交易   ·   7.4 RC4' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC4')
         root.protocol('WM_DELETE_WINDOW',self.close)
         outer=ttk.Frame(root,padding=22)
         outer.pack(fill='both',expand=True)
