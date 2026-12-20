@@ -37,7 +37,7 @@ $scriptFile = Join-Path $folder.FullName 'ai_setup.py'
 $source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc6/ai_setup.py'
 Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $scriptFile
 $hash = (Get-FileHash -LiteralPath $scriptFile -Algorithm SHA256).Hash
-if ($hash -ne '7EF1F7AD9F8D02F1F8D5FAF02ED2473FD9536B348ADCC6A7B6A90B04673B7839') { throw 'Wrong setup file. Stop.' }
+if ($hash -ne '50BC285CA766920559B1122431E11B61FBD920A833342978BD1CA574308FFA84') { throw 'Wrong setup file. Stop.' }
 & $pythonExe -I -B $scriptFile @targetArgs --open
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```

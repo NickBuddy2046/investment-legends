@@ -79,7 +79,7 @@ class QuickPanel:
         self.connect=ttk.Checkbutton(row,text='啟用本機 OpenBot MCP',variable=self.plugin)
         self.connect.pack(side='left')
         ttk.Button(row,text='插件設定',command=self.settings).pack(side='left',padx=6)
-        self.strict=tk.BooleanVar(value=True)
+        self.strict=tk.BooleanVar(value=self.classroom or self.workspace)
         self.gate=ttk.Checkbutton(row,text='六人協作（需 MCP）',variable=self.strict)
         self.gate.pack(side='left')
         ttk.Button(row,text='席位密鑰',command=self.keys).pack(side='left',padx=3)

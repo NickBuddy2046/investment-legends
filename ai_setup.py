@@ -21,8 +21,8 @@ import zipfile
 TAG = 'v7.4-rc6'
 ASSET = 'Investment-Legends-v7.4-RC6-One-Click-Installer.zip'
 URL = f'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc6/downloads/{ASSET}'
-DIGEST = 'b6be221f7d968c3894880c53ddf0505c0793cd7e9252f896c0f805bf8794b02c'
-SIZE = 691199
+DIGEST = '0f39811bc978cb693ee84e2e2779fe30f7183b74edaa22c12cadeebbfe8cad85'
+SIZE = 691200
 HOSTS = ('codex', 'claude', 'hermes', 'openclaw')
 CHECK = """import tkinter, MetaTrader5, waitress
 from importlib.metadata import version
