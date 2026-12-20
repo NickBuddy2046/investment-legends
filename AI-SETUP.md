@@ -2,7 +2,7 @@
 
 ## OpenBot.run 多標的交易室
 
-請先看 [新手教學及頻道設定](OPENBOT.md)。使用以下 Windows 安裝步驟，指定 `--target openbot --upgrade --workstation`，成功開啟工作台即停。由本人核對帳戶，手動標的留空，連接 MT5 後按「複製交易室指令」，貼進私人頻道「指令」。不用手填密鑰或啟用舊 MCP 插件。RC8 須升級程式並更新頻道。首次示範選「連接交易室 · 只試算」。本段優先於下方其他平台的舊模式。
+請先看 [新手教學及頻道設定](OPENBOT.md)。使用以下 Windows 安裝步驟，指定 `--target openbot --upgrade --workstation`，成功開啟工作台即停。由本人核對帳戶，手動標的留空，連接 MT5 後按「複製交易室指令」，貼進私人頻道「指令」。不用手填密鑰或啟用舊 MCP 插件。RC8 或 RC9 須升級至 RC9.1並更新頻道。首次示範選「連接交易室 · 只試算」。本段優先於下方其他平台的舊模式。
 
 **[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
 
@@ -44,12 +44,12 @@ $scriptFile = Join-Path $folder.FullName 'ai_setup.py'
 $source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/ai_setup.py'
 Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $scriptFile
 $hash = (Get-FileHash -LiteralPath $scriptFile -Algorithm SHA256).Hash
-if ($hash -ne '646AF4151499A0479A29810609BC8C2CE082BBD7FF99C646ACF508EF5E68B49B') { throw 'Wrong setup file. Stop.' }
+if ($hash -ne '26E7DF8A068D22470429D9A29462C35DD55AE98F957F02D90FD1C68D53BA2434') { throw 'Wrong setup file. Stop.' }
 & $pythonExe -I -B $scriptFile @targetArgs --open
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```
 
-安裝器自行下載[RC9 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
+安裝器自行下載[RC9 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.1-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
 
 ## 安裝結果
 

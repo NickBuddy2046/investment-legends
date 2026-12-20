@@ -15,7 +15,7 @@
 
 ## 首次安裝或升級
 
-1. 在同一部 Windows 電腦開啟 OpenBot.run 及已登入的 MT5。依 [安裝步驟](AI-SETUP.md) 安裝 RC9。舊版先結束配對，勿同開兩個工作台。
+1. 在同一部 Windows 電腦開啟 OpenBot.run 及已登入的 MT5。依 [安裝步驟](AI-SETUP.md) 安裝 RC9.1。舊版先結束配對，勿同開兩個工作台。
 2. 在 OpenBot 市場匯入 [六個角色](https://github.com/NickBuddy2046/investment-legends/tree/classroom-v7.4-rc9/openbot)，分別派給首席投資官、首席交易官、Warren Buffett、Jesse Livermore、Ray Dalio、Jim Simons。私人頻道「四大天王 AI 交易室」只加入這六位，首席投資官為負責人。兩位主管描述見 [02-SETUP.txt](openbot/02-SETUP.txt)。
 3. 開啟 MT5-Workspace-Windows.cmd，核對限制。手動標的留空，按「連接 MT5」。右上角核對帳戶後，按「複製交易室指令」，貼入私人頻道的「設定 → 指令」，覆蓋舊版。六位均需能執行本機指定工具及頻道委派。更換版本或電腦須重貼。勿公開本機路徑。
 4. 展示用獨立、無持倉及掛單的 Demo，按「連接交易室 · 只試算」。可用「請用黃金做即時演練買入，只試算」或上表歷史回放。同一連線可先問外匯再問黃金，毋須重開。歷史回放只限最近七日內非即時報價及可核對的 21 根已收 M15，顯示 MT5 原始時間。使用當前合約與風險預算試算，不是當時成交或券商送單預檢。

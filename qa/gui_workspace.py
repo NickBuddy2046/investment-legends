@@ -69,6 +69,8 @@ class WorkUI(unittest.TestCase):
         p.scan()
         with patch.object(p.w,'clipboard_clear'),patch.object(p.w,'clipboard_append') as copied:
             p.copy_channel()
+        self.assertLess(len(copied.call_args.args[0].encode('utf-16-le'))//2,1990)
+        self.assertIn('replay-buy',copied.call_args.args[0])
         self.assertIn('desk.py',copied.call_args.args[0])
         self.assertIn('channel_assign',copied.call_args.args[0])
         self.assertNotIn('$env:LOCALAPPDATA',copied.call_args.args[0])

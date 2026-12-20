@@ -49,7 +49,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.1')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -157,8 +157,12 @@ class QuickPanel:
             indices=[i for i,line in enumerate(parts) if line.startswith('& "')]
             require(len(indices)==1 and (app/'mt5'/'desk.py').is_file(),'Missing room instructions')
             parts[indices[0]]='& '+literal(sys.executable)+' -I -B '+literal(app/'mt5'/'desk.py')
+            text='\n'.join(parts)
+            if len(text.encode('utf-16-le'))//2>1990:
+                text=data.strip()
+            require(len(text.encode('utf-16-le'))//2<1990,'指令過長，請更新交易室。')
             self.w.clipboard_clear()
-            self.w.clipboard_append('\n'.join(parts))
+            self.w.clipboard_append(text)
             self.status.set('已複製本機指令。只貼入私人交易室的頻道設定 → 指令。內容含本機路徑。')
         except Exception as e: self.error(e)
 
