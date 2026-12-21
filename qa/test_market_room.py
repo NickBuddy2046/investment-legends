@@ -122,6 +122,16 @@ class Multi(unittest.TestCase):
         rows[-1]['open']=float('nan')
         self.assertRaises(TradeError,describe,rows,'M30',utc_now())
 
+    def test_weekend_uses_verified_broker_calendar(self):
+        from datetime import datetime,timezone
+        from timeframes import recent
+        monday=datetime(2026,12,21,3,51,tzinfo=timezone.utc)
+        friday=datetime(2026,12,18,tzinfo=timezone.utc).timestamp()-7200
+        self.assertTrue(recent(friday,monday,86400,7200))
+        self.assertFalse(recent(friday,monday,86400,0))
+        self.assertFalse(recent(friday-86400,monday,86400,7200))
+        self.assertFalse(recent(friday,monday,900,7200))
+
     def test_five_frames_same_seats(self):
         self.api.chart_timeframe=5
         data=self.cmd('plan','黃金')

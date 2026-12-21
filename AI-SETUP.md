@@ -2,7 +2,7 @@
 
 **[一句提問、六人協作、一次確認或自動確認](OPENBOT.md)**
 
-RC9.4 測試版，安裝不會開啟交易。一般聊天只分析或準備本人確認的預覽。自動確認只限在工作台明確授權的單次買賣指示，須手動貼委派給首席投資官。四票反對仍可按指示送單。真倉須額外啟用，會動用真實資金。配對不設固定時限，關窗或斷線會停止新單。升級後請更新六個角色並重新複製頻道指令。可按「勢位態圖」核對 D1、H4、H1、M30、M15。
+RC9.4.1 測試版，安裝不會開啟交易。一般聊天只分析或準備本人確認的預覽。自動確認只限在工作台明確授權的單次買賣指示，須手動貼委派給首席投資官。四票反對仍可按指示送單。真倉須額外啟用，會動用真實資金。配對不設固定時限，關窗或斷線會停止新單。升級後請更新六個角色並重新複製頻道指令。可按「勢位態圖」核對 D1、H4、H1、M30、M15。
 
 ## 新手只要記住三句
 
@@ -30,7 +30,7 @@ py -3.13 -I -B $setup --target openbot --upgrade --workstation
 if ($LASTEXITCODE -ne 0) { throw 'Review setup result' }
 ```
 
-3. 核對版本為 v7.4-rc9.4，且 `ok`、`skills_verified`、`desk_dependencies_verified` 全部為 true。工作台開啟後，手動標的留空。本人連接 MT5，先用「連接交易室 · 只試算」。首次設定或升級必須按「複製交易室指令」，貼入私人交易室的「設定 → 指令」。本機六個技能通過檢查亦要在 OpenBot 確認角色分配。
+3. 核對版本為 v7.4-rc9.4.1，且 `ok`、`skills_verified`、`desk_dependencies_verified` 全部為 true。工作台開啟後，手動標的留空。本人連接 MT5，先用「連接交易室 · 只試算」。首次設定或升級必須按「複製交易室指令」，貼入私人交易室的「設定 → 指令」。本機六個技能通過檢查亦要在 OpenBot 確認角色分配。
 
 課堂休市示範可講「請四大天王用黃金做歷史回放，示範買入，只試算，唔好送單」。請保留歷史時間標示。
 
@@ -83,12 +83,12 @@ if ($hash -ne '4E9F4F199C4E4C8651C07F79700BCB483AF206BE6B9ECBF96B8AA2398F67B1E1'
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```
 
-安裝器自行下載[RC9 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.4-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
+安裝器自行下載[RC9 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.4.1-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
 
 ## 安裝結果
 
 1. 讀取 JSON。只有 `ok=true` 代表本次所選步驟完成。分別回報 `skills_verified`、`skill_folders`、`desk_dependencies_verified`、`desk_process` 與 `launcher`。程序啟動不代表 MT5 已連線。若失敗，列明 `phase`、錯誤及已完成部分，勿洩露敏感資料。
 2. 用宿主技能清單或實際讀取確認六個角色。若必須重開對話，請告知用戶開新對話後輸入「請實際讀取六個 legends 技能，列出名稱及用途，不建立工單」。只驗證了檔案時，將宿主載入標為待驗證。
-3. 告知用戶下次可開 `%LOCALAPPDATA%\InvestmentLegends\apps\v7.4-rc9.4\Connect-MT5-Windows.cmd`。首次請本人按[本機配對說明](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/LINK-START.md)登入獨立 Demo、核對終端與風控、選本機自動配對。要用四大天王自動計算時，在配對前由用戶勾選「四大天王試算」。[操作與報價診斷](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/COUNCIL.md)。提醒用戶只有在配對完成後才另行要求查報價。
+3. 告知用戶下次可開 `%LOCALAPPDATA%\InvestmentLegends\apps\v7.4-rc9.4.1\Connect-MT5-Windows.cmd`。首次請本人按[本機配對說明](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/LINK-START.md)登入獨立 Demo、核對終端與風控、選本機自動配對。要用四大天王自動計算時，在配對前由用戶勾選「四大天王試算」。[操作與報價診斷](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/COUNCIL.md)。提醒用戶只有在配對完成後才另行要求查報價。
 4. 到這裏停止。測試候選版尚未通過券商實機驗收。AI 安裝期間不得讀取帳戶密碼、配對檔或本人確認碼，不得操控工作台、瀏覽器或 MT5，也不得改交易權限、開 LIVE、建立工單或送單。安裝後請將 AI 執行權限收窄至必要工具。
 

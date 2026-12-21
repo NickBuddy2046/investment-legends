@@ -7,17 +7,19 @@ PERIODS={'D1':86400,'H4':14400,'H1':3600,'M30':1800,'M15':900}
 COUNT=21
 
 
-def recent(last,now,step):
+def recent(last,now,step,offset=0):
     age=now.timestamp()-last
     if step-5<=age<=2*step+5:
         return True
     # Only bridge a weekend for the higher frames. Intraday checks stay strict.
-    then=datetime.fromtimestamp(last,timezone.utc)
+    # Calendar weekdays must use the verified broker clock, durations stay UTC.
+    then=datetime.fromtimestamp(last+offset,timezone.utc)
+    today=datetime.fromtimestamp(now.timestamp()+offset,timezone.utc)
     return (step>=14400 and then.weekday() in (4,5)
-            and now.weekday() in (6,0,1) and step-5<=age-172800<=2*step+5)
+            and today.weekday() in (6,0,1) and step-5<=age-172800<=2*step+5)
 
 
-def describe(rows,frame,now):
+def describe(rows,frame,now,offset=0):
     step=PERIODS[frame]
     require(rows is not None and len(rows)==COUNT,frame+' 需要 21 根已收線')
     bars=[]
@@ -28,7 +30,7 @@ def describe(rows,frame,now):
                 frame+' K 線時間或價格異常')
         bars.append([ts,o,h,l,c])
     ts,o,h,l,c=bars[-1]
-    require(recent(ts,now,step),frame+' 已收線過期或尚未同步')
+    require(recent(ts,now,step,offset),frame+' 已收線過期或尚未同步')
     def bounds(part):
         return min(b[3] for b in part),max(b[2] for b in part)
     old_lo,old_hi=bounds(bars[-20:-10])
@@ -48,11 +50,13 @@ def describe(rows,frame,now):
 
 
 def read_frames(api,symbol,now,*,replay=False):
+    from demo_feed import DemoFeed
+    offset=api.offset if isinstance(api,DemoFeed) and not replay else 0
     frames={}
     for name in PERIODS:
         try:
             rows=api.copy_rates_from_pos(symbol,getattr(api,'TIMEFRAME_'+name),1,COUNT)
-            frames[name]=describe(rows,name,now)
+            frames[name]=describe(rows,name,now,offset)
         except TradeError:
             raise
         except (KeyError,TypeError,AttributeError,IndexError,ValueError,OverflowError,OSError) as e:
