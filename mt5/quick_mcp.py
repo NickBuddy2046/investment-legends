@@ -133,6 +133,9 @@ class Gateway:
             return self.quick.scan(**args)
         return self.quick.propose(**args)
 
+    def client_call(self,name,args,role):
+        return self.call(name,args,role)
+
     def rpc(self,data,role=None):
         require(type(data) is dict and data.get('jsonrpc')=='2.0' and type(data.get('method')) is str,'Bad request')
         method=data['method']
@@ -152,7 +155,7 @@ class Gateway:
             params=data.get('params')
             try:
                 require(type(params) is dict,'Bad request')
-                value=self.call(params.get('name'),params.get('arguments'),role)
+                value=self.client_call(params.get('name'),params.get('arguments'),role)
                 result=dict(content=[dict(type='text',text=encode(value))],isError=False)
             except Exception as e:
                 # Give an actionable reason without returning account IDs or balances.

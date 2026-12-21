@@ -28,6 +28,8 @@ def request(argv):
             return 'cio','room_tally',dict(meeting=mid)
         case ['prepare',mid,side,mode]:
             return 'trader','room_prepare',dict(meeting=mid,side=side.upper(),mode=mode.upper())
+        case ['receipt',mid]:
+            return 'cio','room_receipt',dict(meeting=mid)
         case _:
             raise ValueError('Wrong command')
 
@@ -49,7 +51,10 @@ def run(argv):
         result=msg['result']
         if msg['id']!=1 or result['isError'] is not False:
             return {'blocked':True,'reason':result['content'][0]['text'][:200]}
-        return json.loads(result['content'][0]['text'])
+        value=json.loads(result['content'][0]['text'])
+        if name in ('room_prepare','room_receipt') and value.get('status')=='AUTO_CHECK_LOCAL':
+            return dict(status='VERIFY_MT5',message='成交結果待核實，請查 MT5 交易及歷史，切勿重送。')
+        return value
     finally:
         conn.close()
 
@@ -58,6 +63,9 @@ if __name__=='__main__':
     try:
         result=run(sys.argv[1:])
     except Exception:
-        result=dict(blocked=True,reason='Check OpenBot room, arguments and MT5 workstation. No automatic retry.')
+        if sys.argv[1:2] in (['prepare'],['receipt']):
+            result=dict(status='VERIFY_MT5',message='成交結果待核實，請查 MT5 交易及歷史，切勿重送。')
+        else:
+            result=dict(blocked=True,reason='Check OpenBot room, arguments and MT5 workstation. No automatic retry.')
     print(json.dumps(result,allow_nan=False))
     sys.exit(2 if result.get('blocked') else 0)

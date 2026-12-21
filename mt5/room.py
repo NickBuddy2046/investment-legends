@@ -7,6 +7,7 @@ import secrets
 from quick_mcp import Gateway, MEETING, VOTE, tool, IDENTITIES, credential
 from roundtable import ROLES
 from trade_core import require, TradeError
+from execution_receipt import ExecutionReceipt, pending
 
 GOALS=('RESEARCH','PLAN','BUY','SELL','DRILL_BUY','DRILL_SELL','REPLAY_BUY','REPLAY_SELL','DIRECT_BUY','DIRECT_SELL')
 FIND=tool('room_find','Find broker symbol names. No prices or order.',dict(term=dict(type='string',maxLength=40),mode=dict(type='string',enum=['DEMO','LIVE'])),True)
@@ -21,6 +22,8 @@ PREPARE=tool('room_prepare','Prepare the selected meeting once. Local pre-author
              dict(meeting=MEETING,
                   side=dict(type='string',enum=['BUY','SELL']),mode=dict(type='string',enum=['DEMO','LIVE'])),False)
 PREPARE['annotations'].update(destructiveHint=True,openWorldHint=True)
+RECEIPT=tool('room_receipt','Read only the current automatic execution result. Never retry prepare.',
+             dict(meeting=MEETING),True)
 
 
 def parse_local(text,mode):
@@ -79,6 +82,8 @@ class Room(Gateway):
         self.consumed=False
         self.local_order=None
         self.chat=None
+        self.receipt=None
+        self.share_receipts=False
 
     def open_local(self,text):
         """Panel only, caller holds lock. No RPC registers a LocalOrder."""
@@ -95,8 +100,23 @@ class Room(Gateway):
         return f'本人已在本機授權自動確認 {q.b.mode} {side} {q.symbol}。沿用 MID {mid}，直接委派四席，勿重新掃描。'
 
     def tools(self,role):
-        if role is None: return [SCAN,TALLY]+([FIND] if hasattr(self.quick,'select') else [])
-        return [PREPARE] if role=='trader' else ([BRIEF,CAST] if role in ROLES else [])
+        extra=[RECEIPT] if self.share_receipts else []
+        if role is None: return [SCAN,TALLY]+([FIND] if hasattr(self.quick,'select') else [])+extra
+        return [PREPARE]+extra if role=='trader' else ([BRIEF,CAST] if role in ROLES else [])
+
+    def client_call(self,name,args,role):
+        reply=self.call(name,args,role)
+        if name=='room_prepare' and reply.get('status')=='AUTO_CHECK_LOCAL':
+            # call() has released the lock so the UI thread can check and submit exactly once.
+            receipt=self.receipt
+            if self.share_receipts and receipt:
+                return receipt.read(args['meeting'],wait=True)
+            return pending()
+        return reply
+
+    def finish_execution(self,order,result=None,view=None,*,cancelled=False):
+        if order and self.receipt and self.receipt.meeting==order.meeting:
+            self.receipt.finish(result,view.ticket if view else None,cancelled=cancelled)
 
     def demo_direct(self):
         return self.quick.b.mode=='DEMO' and self.goal in ('DIRECT_BUY','DIRECT_SELL')
@@ -142,6 +162,9 @@ class Room(Gateway):
 
     def dispatch(self,name,args,role):
         q,b=self.quick,self.ballot
+        if name=='room_receipt':
+            require(self.share_receipts and role in (None,'trader'),'Receipt disabled')
+            return self.receipt.read(args['meeting']) if self.receipt else pending()
         if name=='room_find':
             from market_room import lookup
             q.check()
@@ -162,6 +185,7 @@ class Room(Gateway):
                 q.check()
                 q.journal.check_clear()
                 req,exact=self.chat.claim(q,goal.split('_')[1],args['asset'])
+            self.receipt=None
             self.local_order=None
             self.ready_side=None
             self.consumed=False
@@ -280,6 +304,8 @@ class Room(Gateway):
                 q.scans[b.final_id]=(q.scans[b.final_id][0],deepcopy(fresh))
             result=q.propose(**opts)
             if self.local_order:
+                if self.share_receipts:
+                    self.receipt=ExecutionReceipt(mid)
                 return dict(status='AUTO_CHECK_LOCAL',symbol=q.symbol,side=self.ready_side)
             return result
         require(q.classroom and q.b.mode=='DEMO' and not q.pending,'Example only')

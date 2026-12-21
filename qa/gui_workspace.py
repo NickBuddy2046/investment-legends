@@ -162,14 +162,32 @@ class WorkUI(unittest.TestCase):
             call('brief',r,mid)
             call('vote',r,mid,'SELL','fact '+r,'too volatile','cost')
         self.assertEqual(call('tally',mid)['status'],'USER_DIRECTED')
-        outcome=call('prepare',mid,'BUY',mode)
+        if scenario=='one_sentence':
+            import threading,json
+            ready=threading.Event()
+            replies=[]
+            original=g.dispatch
+            def observe(name,args,role):
+                value=original(name,args,role)
+                if name=='room_prepare': ready.set()
+                return value
+            message=dict(jsonrpc='2.0',id=1,method='tools/call',params=dict(
+                name='room_prepare',arguments=dict(meeting=mid,side='BUY',mode=mode)))
+            with patch.object(g,'dispatch',side_effect=observe):
+                thread=threading.Thread(target=lambda:replies.append(g.rpc(message,'trader')),daemon=True)
+                thread.start()
+                self.assertTrue(ready.wait(3))
+                self.assertFalse(replies)
+        else:
+            outcome=call('prepare',mid,'BUY',mode)
         self.assertFalse(self.api.sent)
         if scenario=='chat':
             poll()
             self.assertIsNotNone(p.view)
             self.assertFalse(self.api.sent)
             return
-        self.assertEqual(outcome['status'],'AUTO_CHECK_LOCAL')
+        if scenario!='one_sentence': self.assertEqual(outcome['status'],'AUTO_CHECK_LOCAL')
+        self.assertEqual(call('receipt',mid)['status'],'VERIFY_MT5')
         view=g.quick.pending[0]
         self.api.result.volume=view.ticket['volume']
         self.api.result.price=view.price
@@ -179,10 +197,30 @@ class WorkUI(unittest.TestCase):
             p.next_health=0
         if scenario=='expiry': g.ballot.until=0
         if scenario=='stale': self.api.tick.ask+=500
+        if scenario=='reject': self.api.result.retcode=10006
+        if scenario=='placed': self.api.result.retcode=10008
+        if scenario=='unknown': self.api.result.retcode=10012
         poll()
         poll()
         self.assertIsNone(g.local_order)
         self.assertIsNone(p.desk.api.enabled_symbol)
+        if scenario=='one_sentence':
+            thread.join(3)
+            self.assertFalse(thread.is_alive())
+            value=json.loads(replies[0]['result']['content'][0]['text'])
+            self.assertEqual(value,call('receipt',mid))
+            self.assertEqual(value['status'],'DONE')
+            self.assertEqual(value['fill_price'],self.api.result.price)
+            self.assertEqual(value['filled_volume'],view.ticket['volume'])
+            self.assertEqual(value['requested_sl'],self.api.sent[0]['sl'])
+            self.assertEqual(value['requested_tp'],self.api.sent[0]['tp'])
+            self.assertNotIn('未送',value['message'])
+        if scenario in ('reject','placed','unknown'):
+            self.assertEqual(call('receipt',mid)['status'],dict(reject='REJECTED',placed='PLACED',unknown='VERIFY_MT5')[scenario])
+            self.assertEqual(len(self.api.sent),1)
+            return
+        if scenario=='cancel':
+            self.assertEqual(call('receipt',mid)['status'],'CANCELLED')
         if scenario in ('success','one_sentence'):
             self.assertEqual(len(self.api.sent),1,p.detail.get())
             self.assertIn('DONE',p.detail.get())
@@ -194,6 +232,9 @@ class WorkUI(unittest.TestCase):
 
     def test_auto_demo(self): self.auto_case()
     def test_auto_openbot_demo(self): self.auto_case(scenario='one_sentence')
+    def test_receipt_rejected(self): self.auto_case(scenario='reject')
+    def test_receipt_placed(self): self.auto_case(scenario='placed')
+    def test_receipt_timeout(self): self.auto_case(scenario='unknown')
     def test_auto_live(self): self.auto_case('LIVE')
     def test_auto_chat(self): self.auto_case(scenario='chat')
     def test_auto_cancel(self): self.auto_case(scenario='cancel')

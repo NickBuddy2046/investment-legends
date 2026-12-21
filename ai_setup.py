@@ -18,11 +18,11 @@ import time
 import urllib.request
 import zipfile
 
-TAG = 'v7.4-rc9.5'
-ASSET = 'Investment-Legends-v7.4-RC9.5-One-Click-Installer.zip'
+TAG = 'v7.4-rc9.5.1'
+ASSET = 'Investment-Legends-v7.4-RC9.5.1-One-Click-Installer.zip'
 URL = f'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/{ASSET}'
-DIGEST = '1cf071b283a2467be07493f098546019fbb6516822bfe5c2b520fbba93f0f4ed'
-SIZE = 736278
+DIGEST = '5c16a78f39d948db8caf0ec914fe93f34588daae1b17e235f2240e3456e34497'
+SIZE = 741094
 HOSTS = ('codex', 'claude', 'hermes', 'openclaw')
 CHECK = """import tkinter, MetaTrader5, waitress
 from importlib.metadata import version

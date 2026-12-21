@@ -53,7 +53,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.5')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.5.1')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -356,6 +356,8 @@ class QuickPanel:
                 notice+='\n自動確認只適用於你在本機輸入並授權的單次買賣指示。\n四席即使全部反對，通過風控後仍會直接送單，不再詢問。\n一般聊天只會分析或預覽。按「取消預覽」可撤回尚未執行的指示。'
             else:
                 notice+='\n六人協作，分析單須四席同向。明確指定方向可另作本人指示單，顯示分歧。每張單均須本人確認。' if room else '\n六人協作，四席同向後只准首席交易官請求預覽。手動預覽停用。' if strict else '\n未啟用四席核票。'
+            if automatic:
+                notice+='\n自動單會向交易室兩位主管回報狀態、實際成交價及手數、要求的止損止盈。'
             notice+='\n最近 200 項研究文字與預覽保存在本機。請勿填寫私隱。'
             if readonly:
                 if not messagebox.askokcancel('OpenBot 交易室 · 只試算',
@@ -392,6 +394,7 @@ class QuickPanel:
                 self.desk.api.lock()
                 q=MarketQuick(api,b,limits,self.desk.journal,answer,readonly=readonly)
                 g=Room(q)
+                g.share_receipts=automatic
                 if chat:
                     from openbot_chat import DemoChat
                     g.chat=DemoChat()
@@ -542,7 +545,9 @@ class QuickPanel:
                 self.desk.api.lock()
                 if g:
                     g.enabled=False
-                    if self.local_room: g.local_order=None
+                    if self.local_room:
+                        g.finish_execution(g.local_order,cancelled=True)
+                        g.local_order=None
                     g.quick.stop()
                 self.clear()
                 self.badge.configure(text='帳戶連線已失效',fg='#ffbaaa')
@@ -610,6 +615,7 @@ class QuickPanel:
                 if self.automatic:
                     if g.local_order and (q.closed or time.monotonic()>=g.local_order.until
                                            or (g.consumed and not q.pending)):
+                        g.finish_execution(g.local_order,cancelled=True)
                         g.local_order=None
                         q.cancel()
                         g.consumed=True
@@ -650,7 +656,9 @@ class QuickPanel:
         with self.gateway.lock:
             if self.automatic and not self.gateway.local_order and not self.gateway.quick.pending and self.gateway.consumed: return
             if self.view and self.gateway.quick.pending: self.cancelled=True
-            if self.local_room: self.gateway.local_order=None
+            if self.local_room:
+                self.gateway.finish_execution(self.gateway.local_order,cancelled=True)
+                self.gateway.local_order=None
             if self.local_room and self.gateway.chat:
                 self.gateway.chat.since=time.time()
             self.gateway.quick.cancel()
@@ -671,6 +679,8 @@ class QuickPanel:
 
     def submit_locked(self,order=None):
         shown=self.view
+        result=None
+        attempting=False
         objections=self.dissent.get()
         self.clear()
         try:
@@ -688,6 +698,7 @@ class QuickPanel:
                         and self.pick.get()==q.symbol and not q.classroom and not q.historical and not q.research,'合約規格有變')
                 self.desk.api.enable(q.b,q.symbol,self.room_answer,self.live_opt.get())
             try:
+                attempting=True
                 result=self.gateway.quick.approve_here(shown)
             finally:
                 if self.local_room: self.desk.api.lock()
@@ -699,10 +710,13 @@ class QuickPanel:
             requested=f"{t['symbol']} {t['side']}  ·  送出要求 SL {t['sl']:.12g}  TP {t['tp']:.12g}\n" if order else ''
             self.detail.set(requested+f"{state}  ·  {title}\n回報碼 {receipt.get('retcode')}  ·  成交編號 {receipt.get('deal')}\n回報價 {receipt.get('price')}  ·  手數 {receipt.get('volume')}\n請勿重複送單。")
         except Exception as e:
+            if order:
+                self.gateway.finish_execution(order,result,shown,cancelled=not attempting)
             self.error(e)
             self.detail.set('已停止，請先查 MT5 及本機紀錄，切勿重送。\n'+str(e))
         finally:
             if order:
+                self.gateway.finish_execution(order,result,shown,cancelled=not attempting)
                 self.gateway.local_order=None
                 self.dissent.set(objections)
                 if self.gateway.quick.pending:
@@ -715,7 +729,9 @@ class QuickPanel:
         if self.gateway:
             self.gateway.enabled=False
             with self.gateway.lock:
-                if self.local_room: self.gateway.local_order=None
+                if self.local_room:
+                    self.gateway.finish_execution(self.gateway.local_order,cancelled=True)
+                    self.gateway.local_order=None
                 self.gateway.quick.stop()
         if self.workspace: self.desk.api.lock()
         if self.server: self.server.close()
