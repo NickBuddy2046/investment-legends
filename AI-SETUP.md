@@ -26,8 +26,8 @@ Demo「OpenBot 一句落單」接受「幫我買一張 EURUSD」等單筆指示�
 ```powershell
 $ErrorActionPreference = 'Stop'
 $setup = Join-Path $env:TEMP ((New-Guid).Guid + '.py')
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/c3d07cc801923042eec4b1ac6d2e2c9eaa58db03/ai_setup.py' -OutFile $setup
-if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne '4027A57A0AB64383ADC93174B12DCACF8473D079BF5D3D4B5A0B49D2D7A50E8C') { throw 'Invalid installer' }
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/cc02cb98bd4c74ef2227044145642b0945a2a155/ai_setup.py' -OutFile $setup
+if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne 'D6843288C50C43FDCFD02F645FBDE0DEFE3FCD69A6D039B7F25629B00DF19562') { throw 'Invalid installer' }
 py -3.13 -I -B $setup --target openbot --upgrade --workstation
 if ($LASTEXITCODE -ne 0) { throw 'Review setup result' }
 ```
@@ -77,10 +77,10 @@ $ErrorActionPreference = 'Stop'
 if ($LASTEXITCODE -ne 0) { throw 'Compatible Windows Python required' }
 $folder = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString('N')))
 $scriptFile = Join-Path $folder.FullName 'ai_setup.py'
-$source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/c3d07cc801923042eec4b1ac6d2e2c9eaa58db03/ai_setup.py'
+$source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/cc02cb98bd4c74ef2227044145642b0945a2a155/ai_setup.py'
 Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $scriptFile
 $hash = (Get-FileHash -LiteralPath $scriptFile -Algorithm SHA256).Hash
-if ($hash -ne '4027A57A0AB64383ADC93174B12DCACF8473D079BF5D3D4B5A0B49D2D7A50E8C') { throw 'Wrong setup file. Stop.' }
+if ($hash -ne 'D6843288C50C43FDCFD02F645FBDE0DEFE3FCD69A6D039B7F25629B00DF19562') { throw 'Wrong setup file. Stop.' }
 & $pythonExe -I -B $scriptFile @targetArgs --open
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```
