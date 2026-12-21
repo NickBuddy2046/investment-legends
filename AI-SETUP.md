@@ -20,8 +20,8 @@
 ```powershell
 $ErrorActionPreference = 'Stop'
 $setup = Join-Path $env:TEMP ((New-Guid).Guid + '.py')
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/9ca46a699534a0adede41dc38e4ba2b2a0a15f17/ai_setup.py' -OutFile $setup
-if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne '26E7DF8A068D22470429D9A29462C35DD55AE98F957F02D90FD1C68D53BA2434') { throw 'Invalid installer' }
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/d5f23667d3f6d8ce2c6b86e4b0843140dfbbb0d8/ai_setup.py' -OutFile $setup
+if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne 'CC6F919A425D6824B757161A4C4770D0D9177EDB1B923C32F02D58D1FFCFFDEC') { throw 'Invalid installer' }
 py -3.13 -I -B $setup --target openbot --upgrade --workstation
 if ($LASTEXITCODE -ne 0) { throw 'Review setup result' }
 ```
@@ -74,7 +74,7 @@ $scriptFile = Join-Path $folder.FullName 'ai_setup.py'
 $source = 'https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/ai_setup.py'
 Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $scriptFile
 $hash = (Get-FileHash -LiteralPath $scriptFile -Algorithm SHA256).Hash
-if ($hash -ne '26E7DF8A068D22470429D9A29462C35DD55AE98F957F02D90FD1C68D53BA2434') { throw 'Wrong setup file. Stop.' }
+if ($hash -ne 'CC6F919A425D6824B757161A4C4770D0D9177EDB1B923C32F02D58D1FFCFFDEC') { throw 'Wrong setup file. Stop.' }
 & $pythonExe -I -B $scriptFile @targetArgs --open
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```
