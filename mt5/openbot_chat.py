@@ -42,10 +42,15 @@ def instruction(text):
     verb,english,body=match.groups()
     side=english.upper() if english else ('BUY' if verb in ('買入','買','做多','開多') else 'SELL')
     volume=None
-    # Require a unit. Do not split digits off a broker ticker such as NAS100.
+    # Only a standalone fractional prefix before a named contract may omit
+    # the unit. A trailing number could be a price. Never split a ticker.
+    bare=re.fullmatch(r'(0\.[0-9]{1,8}) +(\S+)',body)
+    if bare:
+        require(re.search(r'[A-Za-z\u3400-\u9fff]',bare[2]),BAD)
     leading=re.fullmatch(SIZE+r' *(.+)',body)
     trailing=re.fullmatch(r'(.+?)(?: +|(?<=[A-Za-z\u3400-\u9fff])(?=0\.))'+SIZE,body)
-    require(not (leading and trailing),BAD)
+    require(sum(m is not None for m in (leading,trailing,bare))<=1,BAD)
+    leading=leading or bare
     if leading or trailing:
         raw,body=leading.groups() if leading else trailing.groups()[::-1]
         volume=Decimal(raw)

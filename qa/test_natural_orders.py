@@ -121,3 +121,44 @@ class NaturalOrders(unittest.TestCase):
                      '請幫我買一張 GBPCHF 0.010 手。','買GBPCHF 0.01手']:
             self.assertEqual(instruction(text),('BUY','GBPCHF',Decimal('.01')))
         self.assertEqual(instruction('幫我沽張道指'),('SELL','道指',None))
+
+    def test_prefix_decimal_variants(self):
+        for text,side,asset in [('幫我buy 0.01 EURCHF','BUY','EURCHF'),
+                               ('請幫我 SELL 0.010 EURCHF.m','SELL','EURCHF.m'),
+                               ('買0.01 黃金','BUY','黃金'),('沽 0.01 NAS100','SELL','NAS100'),
+                               ('BUY 0.01 EUR/CHF','BUY','EUR/CHF')]:
+            with self.subTest(text=text):
+                self.assertEqual(instruction(text),(side,asset,Decimal('0.01')))
+
+    def test_prefix_does_not_infer_price_or_condition(self):
+        for text in ['幫我buy 0.01 EURCHF？','如果跌就buy 0.01 EURCHF','唔好buy 0.01 EURCHF',
+                     'BUY EURCHF 0.01','BUY 0.01 EURCHF @ 0.92','BUY 0.01 EURCHF 0.01手',
+                     'BUY 0.01 0.01','BUY 0.01 EURCHF SL 0.92','BUY 0.01 EURCHF 賣黃金',
+                     'BUY 0.01 LIVE','BUY 0.01 LIMIT','BUY 0 EURCHF','buy 1 EURCHF',
+                     'BUY -0.01 EURCHF','BUY 0.02 EURCHF','BUY 0.000 EURCHF',
+                     'BUY 0.01000001 EURCHF','BUY 0.01 1.02 EURCHF','BUY 0.01 EURCHF?']:
+            with self.subTest(text=text):
+                self.assertRaises(TradeError,instruction,text)
+        self.assertEqual(instruction('BUY NAS100'),('BUY','NAS100',None))
+
+    def test_prefix_size_cannot_be_dropped(self):
+        self.f.add('幫我sell 0.005 GBPCHF')
+        self.assertRaisesRegex(TradeError,'outside broker steps',self.cmd,'sell','GBPCHF')
+        self.item.volume_min=self.item.volume_step=.001
+        self.f.add('幫我sell 0.005 GBPCHF')
+        mid=self.cmd('sell','GBPCHF')['meeting']
+        self.votes(mid)
+        self.cmd('tally',mid)
+        self.cmd('prepare',mid,'SELL','DEMO')
+        self.assertEqual(self.q.pending[0].ticket['volume'],.005)
+        self.assertEqual(self.g.local_order.requested_volume,Decimal('0.005'))
+        self.assertFalse(self.api.sent)
+
+    def test_prefix_no_live_or_nonchat(self):
+        from room import parse_local
+        self.f.add('幫我buy 0.01 GBPCHF')
+        self.assertRaises(TradeError,self.cmd,'buy-sized','GBPCHF','LIVE')
+        self.assertRaises(TradeError,parse_local,'LIVE BUY 0.01 GBPCHF','LIVE')
+        self.g.chat=None
+        self.assertRaises(TradeError,self.cmd,'buy-sized','GBPCHF')
+        self.assertFalse(self.api.sent)

@@ -46,7 +46,7 @@ class QuoteWindow(unittest.TestCase):
         for k in ('dissent','live_opt','pick','status','send','detail','clock'):
             setattr(p,k,Mock())
         p.live_opt.get.return_value=False
-        p.pick.get.return_value='GBPCHF'
+        p.pick.get.return_value=self.view.ticket['symbol']
         p.submit_locked(self.order)
         p.desk.api.lock.assert_called_once()
         self.assertIsNone(self.g.local_order)
@@ -176,3 +176,30 @@ class QuoteWindow(unittest.TestCase):
         self.spread+=1
         self.assertRaisesRegex(TradeError,'Quote/risk changed',self.q.approve_here,v)
         self.assertFalse(self.api.sent)
+
+    def test_eurchf_member_prefix_to_receipt(self):
+        from decimal import Decimal
+        from copy import copy
+        item=copy(self.item)
+        item.currency_base='EUR'
+        item.name=item.description='EURCHF'
+        self.symbols[item.name]=item
+        self.f.add('@[首席投資官](agent:lead) 幫我buy 0.01 EURCHF')
+        self.side='BUY'
+        self.mid=self.cmd('buy-sized','EURCHF')['meeting']
+        self.votes(self.mid)
+        self.assertEqual(self.cmd('tally',self.mid)['preview_side'],'BUY')
+        self.assertEqual(self.cmd('prepare',self.mid,'BUY','DEMO')['status'],'AUTO_CHECK_LOCAL')
+        self.view=self.q.pending[0]
+        self.order=self.g.local_order
+        self.assertEqual(self.order.requested_volume,Decimal('0.01'))
+        self.assertEqual(self.view.ticket['volume'],.01)
+        self.assertEqual(self.view.ticket['symbol'],'EURCHF')
+        self.assertEqual(self.view.ticket['side'],'BUY')
+        self.spread+=1
+        self.api.result.price=self.view.price+item.point
+        self.assertLess(self.view.ticket['sl'],self.api.result.price)
+        self.assertGreater(self.view.ticket['tp'],self.api.result.price)
+        self.success()
+        self.assertRaises(TradeError,self.cmd,'buy-sized','EURCHF')
+        self.assertEqual(len(self.api.sent),1)
