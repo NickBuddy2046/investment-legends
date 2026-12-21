@@ -23,23 +23,55 @@ class Request:
     text: str
 
 
-def parse_chat(text):
-    # Only a complete imperative is actionable. Never search for a buy/sell substring.
+# No free-text search or fuzzy order inference. Read the entire human instruction.
+COMMAND=re.compile(
+    r'(?:(?:麻煩|請你|請|唔該) *)?(?:幫我 *)?'
+    r'(?:(買入|賣出|買|賣|沽出|沽|做多|開多|做空|開空)|((?i:BUY|SELL)) +)'
+    r' *(?:(?:一|1)? *(?:張|筆|單) *)?(.+)')
+SIZE=r'([0-9]{1,5}(?:\.[0-9]{1,8})?) *(?:手|(?i:lots?))'
+BAD='只接受明確指示'
+
+def instruction(text):
+    from decimal import Decimal
     from room import parse_local
     require(isinstance(text,str) and 0<len(text)<=96 and all(c.isprintable() for c in text),STOP)
-    text=text.strip()
-    text=re.sub(r'^首席投資官[，, ]+','',text)
-    text=re.sub(r'^(?:麻煩|請你|請|唔該) *(?:幫我)? *(?=買|賣|沽|做多|做空|做空倉|開多|開空)','',text)
-    text=re.sub(r'^(?:幫我)?(?:做多|開多)','買入',text)
-    text=re.sub(r'^(?:幫我)?(?:做空|開空)','賣出',text)
-    # A single ticket is not a lot. Accept one counter only, never discard sizing.
-    text=re.sub(r'^((?:請)?(?:幫我)?(?:買入|賣出|買|賣|沽出|沽)) *(?:一|1) *(?:張|筆|單) *',r'\1',text)
-    for alias,sym in [('歐元兌美元','EURUSD'),('歐元兑美元','EURUSD'),('欧元兑美元','EURUSD')]:
-        if text.rstrip('。！!').endswith(alias):
-            text=text.replace(alias,sym)
-    side,asset=parse_local(text,'DEMO')
-    require(not re.fullmatch('(?i:BUY|SELL|NOW|LIVE|DEMO|LIMIT|STOP|MARKET)',asset),STOP)
+    text=re.sub(r'^首席投資官[，, ]+','',text.strip())
+    text=re.sub(r'[。！!]$','',text).strip()
+    match=COMMAND.fullmatch(text)
+    require(match,BAD)
+    verb,english,body=match.groups()
+    side=english.upper() if english else ('BUY' if verb in ('買入','買','做多','開多') else 'SELL')
+    volume=None
+    # Require a unit. Do not split digits off a broker ticker such as NAS100.
+    leading=re.fullmatch(SIZE+r' *(.+)',body)
+    trailing=re.fullmatch(r'(.+?)(?: +|(?<=[A-Za-z\u3400-\u9fff])(?=0\.))'+SIZE,body)
+    require(not (leading and trailing),BAD)
+    if leading or trailing:
+        raw,body=leading.groups() if leading else trailing.groups()[::-1]
+        volume=Decimal(raw)
+        require(0<volume<=Decimal('0.01'),'Requested size exceeds cap')
+    # Prevent incomplete amounts, extra sentences and reserved control words.
+    require(not re.search(r'[。！!]|(?i:lots?)$|手',body),BAD)
+    if body in ('歐元兌美元','歐元兑美元','欧元兑美元'):
+        body='EURUSD'
+    _,asset=parse_local(side+' '+body,'DEMO')
+    require(not re.fullmatch('(?i:BUY|SELL|NOW|LIVE|DEMO|LIMIT|STOP|MARKET)',asset),BAD)
+    return side,asset,volume
+
+
+def parse_chat(text):
+    side,asset,volume=instruction(text)
+    require(volume is None,'Requested size needs exact handling')
     return side,asset
+
+
+def check_size(item,limits,volume):
+    from decimal import Decimal
+    if volume is None: return
+    require(volume<=Decimal(str(limits.max_volume)),'Requested size exceeds cap')
+    minimum,step,maximum=(Decimal(str(v)) for v in (item.volume_min,item.volume_step,item.volume_max))
+    require(0<minimum<=volume<=maximum and step>0 and (volume-minimum)%step==0,
+            'Requested size outside broker steps')
 
 
 class DemoChat:
@@ -127,12 +159,13 @@ class DemoChat:
     def claim(self,q,side,asked):
         from instrument_names import parse_alias
         req=self._take_new(q)
-        direction,asset=parse_chat(req.text)
+        direction,asset,volume=instruction(req.text)
         require(direction==side,'買賣方向不符。')
         book=q.book.refresh()
         original,choices=book.decide(asset)
         if choices is not None:
             return None,choices
+        check_size(original,q.limit_template,volume)
         agent,_=book.decide(asked)
         require(agent and original.name==agent.name,'代號唔一致或有多個選擇，請指定券商完整代號。')
         # Only a verified human phrase with the actual contract can set a preference.

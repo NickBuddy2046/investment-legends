@@ -9,7 +9,7 @@ from roundtable import ROLES
 from trade_core import require, TradeError
 from execution_receipt import ExecutionReceipt, pending
 
-GOALS=('RESEARCH','PLAN','BUY','SELL','DRILL_BUY','DRILL_SELL','REPLAY_BUY','REPLAY_SELL','DIRECT_BUY','DIRECT_SELL')
+GOALS=('RESEARCH','PLAN','BUY','SELL','DRILL_BUY','DRILL_SELL','REPLAY_BUY','REPLAY_SELL','DIRECT_BUY','DIRECT_SELL','SIZED_BUY','SIZED_SELL')
 FIND=tool('room_find','Find broker symbol names. No prices or order.',dict(term=dict(type='string',maxLength=40),mode=dict(type='string',enum=['DEMO','LIVE'])),True)
 CHOOSE=tool('room_choose','Select a broker alias for this Demo session only. No order.',dict(asset=dict(type='string',maxLength=58)),False)
 SCAN=tool('room_scan','Open a single local meeting using anonymous data.',
@@ -59,6 +59,7 @@ class LocalOrder:
     until: float
     request: object=None
     refreshed: bool=False
+    requested_volume: object=None
 
     def validate(self,g,view):
         q,b=g.quick,g.ballot
@@ -75,7 +76,12 @@ class LocalOrder:
                 '本機單次指示已失效')
         if self.request is not None:
             require(self.mode=='DEMO' and g.chat and self.limits.max_volume<=.01,'只限模擬交易')
+            from decimal import Decimal
+            from openbot_chat import instruction
             g.chat.verify(self.request)
+            side,_,size=instruction(self.request.text)
+            require(side==self.side and size==self.requested_volume and
+                    (size is None or Decimal(str(t['volume']))==size),'Requested size mismatch')
 
 
 class Room(Gateway):
@@ -183,6 +189,10 @@ class Room(Gateway):
         if name=='room_scan':
             require(args['mode']==q.b.mode,'Wrong account mode')
             goal=args['goal']
+            sized=goal.startswith('SIZED_')
+            if sized:
+                require(q.b.mode=='DEMO' and self.chat,'Sized mode unavailable')
+                goal='DIRECT_'+goal.split('_')[1]
             require(not goal.startswith('DIRECT_') or hasattr(q,'select'),'Multi-market mode required')
             replay=goal.startswith('REPLAY_')
             require(not replay or hasattr(q,'replay_example'),'Historical replay unavailable')
@@ -209,13 +219,18 @@ class Room(Gateway):
             if hasattr(q,'select'):
                 try:
                     if req:
-                        from openbot_chat import parse_chat
+                        from openbot_chat import instruction,check_size
+                        from dataclasses import replace
                         from quick_trade import contract
-                        asset=parse_chat(req.text)[1]
+                        _,asset,size=instruction(req.text)
+                        require(not sized or size is not None,'Requested size needs exact handling')
                         original=contract(q.book.items[exact])
                         choices=q.select(asset,goal)
                         if choices is None:
                             require(q.symbol==exact and q.signature==original,'合約已變更，請重新核對。')
+                            if size is not None:
+                                check_size(q.book.items[exact],q.limits,size)
+                                q.limits=replace(q.limits,max_volume=float(size)).check()
                     else:
                         choices=q.select(args['asset'],goal)
                     if choices is not None:
@@ -236,7 +251,8 @@ class Room(Gateway):
                 require(q.symbol==exact and q.b.mode=='DEMO' and not q.classroom,'交易室合約不符')
                 self.chat.verify(req)
                 q.record('CHAT DEMO '+goal)
-                self.local_order=LocalOrder(b.meeting,goal.split('_')[1],q.symbol,'DEMO',q.b,q.signature,q.limits,b.until,req)
+                self.local_order=LocalOrder(b.meeting,goal.split('_')[1],q.symbol,'DEMO',q.b,q.signature,q.limits,b.until,req,requested_volume=size)
+                self.problem=None
                 data['chat_authorized']=True
             return dict(data,meeting=b.meeting,goal=goal,mode=q.b.mode,preview_only=q.classroom)
         mid=args['meeting']
@@ -330,6 +346,7 @@ class Room(Gateway):
             if self.demo_direct() and self.chat and self.local_order and self.local_order.request is not None:
                 self.chat.verify(self.local_order.request)
                 opts['demo_portfolio']=True
+                opts['requested_volume']=self.local_order.requested_volume
             result=q.propose(**opts)
             if self.local_order:
                 if self.share_receipts:

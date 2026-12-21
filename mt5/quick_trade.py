@@ -172,7 +172,7 @@ class Quick:
         require(all(abs(old[k]-current[k])<=self.limits.max_drift_price+1e-10 for k in ('bid','ask')),
                 '價格偏離上限，請重新掃描和分析')
 
-    def build(self,side,rule,expected=None,*,demo_portfolio=False):
+    def build(self,side,rule,expected=None,*,demo_portfolio=False,requested_volume=None):
         require(self.pending is None,'已有待核對預覽')
         if self.ballot:
             self.ballot.check(self.ballot.meeting)
@@ -184,6 +184,10 @@ class Quick:
         self.journal.check_clear()
         now=utc_now()
         values=calculate(self.api,self.limits,side,rule,True)
+        if requested_volume is not None:
+            from decimal import Decimal
+            require(demo_portfolio and self.b.mode=='DEMO' and
+                    Decimal(str(values['volume']))==requested_volume,'Requested size mismatch')
         ticket=dict(values,schema=SCHEMA,intent='USER_SELECTED',symbol=self.symbol,side=side,
                     mode=self.b.mode,proposal_id=str(uuid.uuid4()),created_at=stamp(now),
                     expires_at=stamp(now+timedelta(minutes=1)))
@@ -202,7 +206,7 @@ class Quick:
         self.record('PREVIEW',view,rule)
         return view
 
-    def propose(self,scan_id,symbol,side,method,rr,risk_share,mode,atr=None,*,demo_portfolio=False):
+    def propose(self,scan_id,symbol,side,method,rr,risk_share,mode,atr=None,*,demo_portfolio=False,requested_volume=None):
         require(mode==self.b.mode,'帳戶模式不符')
         require(self.pending is None,'已有待核對預覽')
         require(symbol==self.symbol and scan_id in self.scans,'代號不符或掃描已失效')
@@ -211,7 +215,7 @@ class Quick:
         require(method in ('swing','atr') and (method=='atr')==(atr is not None),'請核對止損算法')
         rule=dict(method=method,rr=rr,risk_share=risk_share)
         if atr is not None: rule['atr']=atr
-        self.build(side,rule,old,demo_portfolio=demo_portfolio)
+        self.build(side,rule,old,demo_portfolio=demo_portfolio,requested_volume=requested_volume)
         return dict(status='LOCAL_PREVIEW_ONLY',symbol=symbol,side=side,submitted=False)
 
     def cancel(self):
