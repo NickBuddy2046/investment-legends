@@ -1,8 +1,8 @@
-# Investment Legends 四大天王 · v7.4 RC9.4.1
+# Investment Legends 四大天王 · v7.4 RC9.5
 
 **[一句提問、六人協作、一次確認或自動確認](OPENBOT.md)**
 
-RC9.4.1 測試版，安裝不會開啟交易。一般聊天只分析或準備本人確認的預覽。自動確認只限在工作台明確授權的單次買賣指示，須手動貼委派給首席投資官。四票反對仍可按指示送單。真倉須額外啟用，會動用真實資金。配對不設固定時限，關窗或斷線會停止新單。升級後請更新六個角色並重新複製頻道指令。可按「勢位態圖」核對 D1、H4、H1、M30、M15。
+RC9.5 測試版。安裝不會啟用交易。Demo 首次配對後可以直接在「四大天王 AI 交易室」對首席投資官講「幫我買黃金」。只有主動啟用「OpenBot 一句落單」的 Demo 可以根據聊天原句自動送單，每張上限 0.01 手，即使有反對票仍可執行。一般提問不會自動送單。真倉仍需另行授權。詳見 [操作及限制](OPENBOT.md)。
 
 **[RC9 多標的交易室新手教學](OPENBOT.md)**　選擇交易室時可留空標的，連接後每次直接問。下文的預先選擇商品、單一合約及 MCP 設定只供舊模式。
 
@@ -43,7 +43,7 @@ RC9.4.1 測試版，安裝不會開啟交易。一般聊天只分析或準備本
 
 ## 手動安裝及說明
 
-[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.4.1-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
+[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.5-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
 巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確指定交易方向、商品和參數或授權試算時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
 

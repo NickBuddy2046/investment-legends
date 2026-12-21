@@ -106,6 +106,11 @@ class WorkUI(unittest.TestCase):
         import desk
         from quick_mcp import IDENTITIES,ROLES
         p=self.panel(mode)
+        if scenario=='one_sentence':
+            from test_openbot_chat import Fixture
+            d=self.dir/'OpenBot'
+            d.mkdir(exist_ok=True)
+            f=Fixture(d/'openbot.db')
         self.api.tick.ask=self.api.tick.bid+.5
         p.asset.set('')
         p.scan()
@@ -118,8 +123,12 @@ class WorkUI(unittest.TestCase):
             with patch('quick_panel.simpledialog.askstring',return_value=mode+' 123456'):
                 p.start(room=True,automatic=True)
             self.assertIsNone(p.gateway)
-            with patch('quick_panel.simpledialog.askstring',return_value='AUTO '+mode+' 123456'):
-                p.start(room=True,automatic=True)
+            with patch('quick_panel.simpledialog.askstring',return_value='AUTO '+mode+' 123456'),patch.dict(os.environ,{'APPDATA':str(self.dir)}):
+                if scenario=='one_sentence':
+                    p.autoroom.invoke()
+                    self.assertFalse(p.order_button.winfo_manager())
+                else:
+                    p.start(room=True,automatic=True)
         g=p.gateway
         self.assertIsNotNone(g,p.status.get())
         def call(*args):
@@ -128,7 +137,12 @@ class WorkUI(unittest.TestCase):
         def poll():
             p.w.after_cancel(p.timer)
             p.poll()
-        if scenario=='chat':
+        if scenario=='one_sentence':
+            g.chat.since-=1
+            f.add('幫我買比特幣')
+            with patch.object(p.w,'clipboard_append',side_effect=AssertionError('Clipboard used')):
+                mid=call('buy','BTC')['meeting']
+        elif scenario=='chat':
             mid=call('buy','BTC')['meeting']
         else:
             with patch.object(p.w,'clipboard_clear'),patch.object(p.w,'clipboard_append') as copied:
@@ -169,7 +183,7 @@ class WorkUI(unittest.TestCase):
         poll()
         self.assertIsNone(g.local_order)
         self.assertIsNone(p.desk.api.enabled_symbol)
-        if scenario=='success':
+        if scenario in ('success','one_sentence'):
             self.assertEqual(len(self.api.sent),1,p.detail.get())
             self.assertIn('DONE',p.detail.get())
             self.assertIn('too volatile',p.dissent.get())
@@ -179,6 +193,7 @@ class WorkUI(unittest.TestCase):
             self.assertFalse(self.api.sent)
 
     def test_auto_demo(self): self.auto_case()
+    def test_auto_openbot_demo(self): self.auto_case(scenario='one_sentence')
     def test_auto_live(self): self.auto_case('LIVE')
     def test_auto_chat(self): self.auto_case(scenario='chat')
     def test_auto_cancel(self): self.auto_case(scenario='cancel')

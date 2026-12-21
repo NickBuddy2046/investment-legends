@@ -53,7 +53,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.4.1')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.5')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -89,9 +89,10 @@ class QuickPanel:
             roomrow.pack(fill='x',pady=(3,6))
             ttk.Label(roomrow,text='OpenBot').pack(side='left')
             ttk.Button(roomrow,text='複製交易室指令',command=self.copy_channel).pack(side='left',padx=6)
-            self.linkroom=ttk.Button(roomrow,text='連接交易室 · 本人確認送出',command=lambda:self.start(room=True))
+            self.linkroom=ttk.Button(roomrow,text='逐單確認',command=lambda:self.start(room=True))
             self.linkroom.pack(side='right')
-            self.autoroom=ttk.Button(roomrow,text='自動確認',command=lambda:self.start(room=True,automatic=True))
+            self.autoroom=ttk.Button(roomrow,text='本機自動確認' if self.live.get() else 'OpenBot 一句落單',
+                                     command=lambda:self.start(room=True,automatic=True,chat=not self.live.get()))
             self.autoroom.pack(side='right',padx=4)
             if self.live.get(): self.autoroom.configure(state='disabled')
             if not self.live.get():
@@ -321,13 +322,18 @@ class QuickPanel:
             self.error(e)
             self.detail.set('預檢未完成，未送單。請先核對原因。\n'+str(e))
 
-    def start(self,*,room=False,readonly=False,automatic=False):
+    def start(self,*,room=False,readonly=False,automatic=False,chat=False):
         if self.gateway: return
         try:
             if not room: require(0<=self.combo.current()<len(self.options),'請掃描並選擇一個合約')
             i=None if room else self.options[self.combo.current()]
             b=self.binding
             limits=self.desk.get_limits()
+            if chat:
+                from dataclasses import replace
+                require(room and automatic and not readonly and not self.classroom and self.workspace
+                        and b.mode=='DEMO' and not self.live.get(),'一句落單只支援 Demo')
+                limits=replace(limits,max_volume=min(.01,limits.max_volume))
             require(not self.demo_orders or (b.mode=='DEMO' and not self.live.get()),'只接受 Demo')
             if self.workspace:
                 self.desk.api.guard()
@@ -344,7 +350,9 @@ class QuickPanel:
                 from market_room import MarketQuick
                 notice+='\n授權同一 Windows 使用者下的本機程式查指定商品五週期匿名行情、投票及要求預覽。\n僅在可信電腦使用，六個角色共用 Windows 身份。'
             strict=room or (self.plugin.get() and self.strict.get())
-            if automatic:
+            if chat:
+                notice+='\n只限「四大天王 AI 交易室」內唯一人類發訊者。程式唯讀核對原句、發訊人同任務。\n每次明確講「幫我買黃金」等指示，四票反對仍會按風控自動送一單。\n問句唔會自動落單。換線會重新召集一次，最長六分鐘。按取消預覽可中止。'
+            elif automatic:
                 notice+='\n自動確認只適用於你在本機輸入並授權的單次買賣指示。\n四席即使全部反對，通過風控後仍會直接送單，不再詢問。\n一般聊天只會分析或預覽。按「取消預覽」可撤回尚未執行的指示。'
             else:
                 notice+='\n六人協作，分析單須四席同向。明確指定方向可另作本人指示單，顯示分歧。每張單均須本人確認。' if room else '\n六人協作，四席同向後只准首席交易官請求預覽。手動預覽停用。' if strict else '\n未啟用四席核票。'
@@ -361,6 +369,7 @@ class QuickPanel:
                 scope='多標的  ·  涵蓋帳戶內符合條件的合約，每張單須本人核對完整代號。點差與偏離另限 50 points。' if room else f'{i.name}  {i.description}\n合約大小 {i.trade_contract_size} · 報價盈虧幣別 {i.currency_profit}'
                 if automatic:
                     scope='只限本機指示的合約及方向。點差與偏離另限 50 points。'
+                if chat: scope='只限 Demo。接受啟用後單一商品市價新單，點差與偏離另限 50 points。'
                 expected='AUTO '+label if automatic else label
                 action='自動確認已授權指示，不會再等你按確認。' if automatic else '每次本人按確認才送單。'
                 answer=simpledialog.askstring(('自動確認' if automatic else '本人啟用')+' · 本次連線',
@@ -383,6 +392,9 @@ class QuickPanel:
                 self.desk.api.lock()
                 q=MarketQuick(api,b,limits,self.desk.journal,answer,readonly=readonly)
                 g=Room(q)
+                if chat:
+                    from openbot_chat import DemoChat
+                    g.chat=DemoChat()
                 self.room_answer=answer if not readonly else None
                 self.asset.set('')
             else:
@@ -407,7 +419,7 @@ class QuickPanel:
             if self.workspace:
                 self.linkroom.configure(state='disabled')
                 self.autoroom.configure(state='disabled')
-                if automatic:
+                if automatic and not chat:
                     for item in (self.order_hint,self.order_entry,self.order_button):
                         item.pack(side='left',padx=4,pady=3)
                 if hasattr(self,'dryroom'): self.dryroom.configure(state='disabled')
@@ -423,7 +435,10 @@ class QuickPanel:
             if room:
                 self.status.set('多標的   /   OpenBot 交易室已連接 · '+('只試算，無送單功能' if readonly else '須本人最後確認'))
                 self.detail.set('等待提問   ·   每輪重新掃描券商合約，毋須重新連線。')
-                if automatic:
+                if chat:
+                    self.status.set('已連接首席投資官 · 直接喺 OpenBot 交易室講一句就得。')
+                    self.detail.set('「今日黃金行情如何？」只分析。\n「幫我買黃金」收齊四票、風控通過就自動落單。\n只限模擬帳戶，每單最多 0.01 手，附止損止盈。')
+                elif automatic:
                     self.status.set('自動確認 · 請在上方輸入明確買賣指示，再把委派貼給首席投資官。')
                     self.detail.set('只限本機授權的單次指示。四席反對仍可送單。\n聊天提問不會自動執行。只用可信任的私人頻道。')
                 return
@@ -555,6 +570,9 @@ class QuickPanel:
                         self.detail.set(f'{q.symbol}   ·   合約大小 {q.signature[4]:g}    最小 {q.signature[6]:g} 手    步進 {q.signature[7]:g}\n五週期核票中，可按「勢位態圖」對照本輪 K 線。')
                         if g.local_order:
                             self.status.set(f'已複製 {q.b.mode} {g.local_order.side} {q.symbol} · 請貼給 @首席投資官，勿重送。')
+                            if g.chat:
+                                phase='已換線，四席重新分析' if g.local_order.refreshed else '已核對本人原句，四席分析中'
+                                self.status.set(f'{phase} · {g.local_order.side} {q.symbol}，勿重送。')
                             self.detail.set('本單將自動確認，四票反對仍可執行。\n收齊四票及通過風控後送出一次。\n送出前可按「取消預覽」撤回。')
                     else:
                         self.status.set('多標的交易室已連接。請指定本輪標的。')
@@ -587,6 +605,7 @@ class QuickPanel:
                     g.problem=None
                 if self.workspace:
                     kind='只試算' if self.readonly else '自動確認 · 限本機單次授權' if self.automatic else '逐單本人確認'
+                    if self.local_room and g.chat: kind='OpenBot 一句落單 · 自動確認'
                     self.session_text.set(f'{kind} ｜ 已配對 · 關閉或斷線即停止新單')
                 if self.automatic:
                     if g.local_order and (q.closed or time.monotonic()>=g.local_order.until
@@ -632,6 +651,8 @@ class QuickPanel:
             if self.automatic and not self.gateway.local_order and not self.gateway.quick.pending and self.gateway.consumed: return
             if self.view and self.gateway.quick.pending: self.cancelled=True
             if self.local_room: self.gateway.local_order=None
+            if self.local_room and self.gateway.chat:
+                self.gateway.chat.since=time.time()
             self.gateway.quick.cancel()
             self.clear()
             self.detail.set('已取消預覽。')

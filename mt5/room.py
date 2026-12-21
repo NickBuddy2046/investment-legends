@@ -49,6 +49,8 @@ class LocalOrder:
     signature: tuple
     limits: object
     until: float
+    request: object=None
+    refreshed: bool=False
 
     def validate(self,g,view):
         q,b=g.quick,g.ballot
@@ -63,6 +65,9 @@ class LocalOrder:
                 and q.pending and q.pending[0] is view and time.monotonic()<q.pending[2]
                 and 0<t['volume']<=self.limits.max_volume and t['sl']>0 and t['tp']>0,
                 '本機單次指示已失效')
+        if self.request is not None:
+            require(self.mode=='DEMO' and g.chat and self.limits.max_volume<=.01,'只限模擬交易')
+            g.chat.verify(self.request)
 
 
 class Room(Gateway):
@@ -73,11 +78,12 @@ class Room(Gateway):
         self.ready_side=None
         self.consumed=False
         self.local_order=None
+        self.chat=None
 
     def open_local(self,text):
         """Panel only, caller holds lock. No RPC registers a LocalOrder."""
         q=self.quick
-        require(self.enabled and not q.classroom and not self.local_order,'本機指示不可用')
+        require(self.enabled and not q.classroom and not self.local_order and not self.chat,'本機指示不可用')
         side,asset=parse_local(text,q.b.mode)
         q.check()
         q.journal.check_clear()
@@ -101,11 +107,38 @@ class Room(Gateway):
         if self.demo_direct():
             # Fresh price for a market instruction, never new evidence for the votes.
             require(current['symbol']==b.base['symbol']==q.symbol,'Contract changed')
-            require(current['m15']==b.base['m15'] and current['frames']==b.base['frames'],'多週期已換線或歷史數據有變，請重新分析')
             require(self.ready_side in current['sides'],'交易方向或合約權限已變更')
+            order=self.local_order
+            if self.chat and order and order.request:
+                self.chat.verify(order.request)
+                if current['frames']['M15']['open_time']>b.base['frames']['M15']['open_time']:
+                    return self.revote(order)
+            require(current['m15']==b.base['m15'] and current['frames']==b.base['frames'],'多週期已換線或歷史數據有變，請重新分析')
         else:
             q.compare(b.base,current)
         return current
+
+    def revote(self,order):
+        """One new ballot before preview only. Never retry an order or reuse a vote."""
+        from dataclasses import replace
+        b,q=self.ballot,self.quick
+        b.check(order.meeting)
+        require(not order.refreshed and not q.pending and not b.execution_base
+                and order.mode==q.b.mode=='DEMO' and not q.classroom and order.binding is q.b
+                and order.side==self.ready_side and q.signature==order.signature
+                and order.symbol==q.symbol and q.limits==order.limits,'指示已失效')
+        self.consumed=True
+        self.local_order=None
+        self.ready_side=None
+        self.readers=set()
+        data=b.start(q.symbol)
+        data.pop('asset',None)
+        b.meeting=secrets.token_hex(12)
+        self.local_order=replace(order,meeting=b.meeting,until=b.until,refreshed=True)
+        self.consumed=False
+        q.epoch+=1
+        return dict(data,status='REANALYZE',meeting=b.meeting,mode='DEMO',goal=self.goal,
+                    preview_side=None,submitted=False)
 
     def dispatch(self,name,args,role):
         q,b=self.quick,self.ballot
@@ -124,13 +157,18 @@ class Room(Gateway):
             require(not drill or (q.classroom and q.b.mode=='DEMO'),'Rehearsal requires preview-only mode')
             require(not b.meeting or self.consumed or time.monotonic()>=b.until,'Meeting in progress')
             require(not q.pending,'已有待核對預覽')
+            req=None
+            if self.chat and goal.startswith('DIRECT_'):
+                q.check()
+                q.journal.check_clear()
+                req,exact=self.chat.claim(q,goal.split('_')[1],args['asset'])
             self.local_order=None
             self.ready_side=None
             self.consumed=False
             self.goal=goal
             if hasattr(q,'select'):
                 try:
-                    choices=q.select(args['asset'],goal)
+                    choices=q.select('='+exact if req else args['asset'],goal)
                     if choices is not None:
                         self.consumed=True
                         return choices
@@ -145,6 +183,12 @@ class Room(Gateway):
             b.meeting=secrets.token_hex(12)
             data.pop('asset',None)
             self.readers=set()
+            if req:
+                require(q.symbol==exact and q.b.mode=='DEMO' and not q.classroom,'交易室合約不符')
+                self.chat.verify(req)
+                q.record('CHAT DEMO '+goal)
+                self.local_order=LocalOrder(b.meeting,goal.split('_')[1],q.symbol,'DEMO',q.b,q.signature,q.limits,b.until,req)
+                data['chat_authorized']=True
             return dict(data,meeting=b.meeting,goal=goal,mode=q.b.mode,preview_only=q.classroom)
         mid=args['meeting']
         b.check(mid)
@@ -179,6 +223,7 @@ class Room(Gateway):
                     # requires local authorization and risk checks.
                     self.ready_side=self.goal.split('_')[1]
                     current=self.directed_market()
+                    if current.get('status')=='REANALYZE': return current
                     b.check(mid)
                     b.final_id=secrets.token_urlsafe(18)
                     b.allowed=self.ready_side
@@ -228,6 +273,7 @@ class Room(Gateway):
                 require(not q.pending and b.execution_base is None and b.final_id in q.scans,
                         '掃描已失效')
                 fresh=self.directed_market()
+                if fresh.get('status')=='REANALYZE': return fresh
                 b.check(mid)
                 # Bind once, retain the original meeting expiry and all post-preview guards.
                 b.execution_base=deepcopy(fresh)
