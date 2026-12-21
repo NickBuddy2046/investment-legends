@@ -302,6 +302,9 @@ class Room(Gateway):
                 # Bind once, retain the original meeting expiry and all post-preview guards.
                 b.execution_base=deepcopy(fresh)
                 q.scans[b.final_id]=(q.scans[b.final_id][0],deepcopy(fresh))
+            if self.demo_direct() and self.chat and self.local_order and self.local_order.request is not None:
+                self.chat.verify(self.local_order.request)
+                opts['demo_portfolio']=True
             result=q.propose(**opts)
             if self.local_order:
                 if self.share_receipts:

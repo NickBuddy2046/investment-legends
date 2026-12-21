@@ -171,6 +171,9 @@ class Gateway:
                             msg=hint
                             break
                 code=issue(e)
+                if code in ('I01','I02','S03','S04','R06','R07','R08','R09'):
+                    from guidance import CODES
+                    msg=' '.join(CODES[code])
                 if code=='X00' and str(e)=='Invalid input': msg='Invalid arguments. Use an actual instrument and an explicit supported goal.'
                 if role in (None,'trader'):
                     self.problem=code

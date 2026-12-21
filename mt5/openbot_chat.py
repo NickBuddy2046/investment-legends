@@ -32,6 +32,8 @@ def parse_chat(text):
     text=re.sub(r'^(?:麻煩|請你|請|唔該) *(?:幫我)? *(?=買|賣|沽|做多|做空|做空倉|開多|開空)','',text)
     text=re.sub(r'^(?:幫我)?(?:做多|開多)','買入',text)
     text=re.sub(r'^(?:幫我)?(?:做空|開空)','賣出',text)
+    # A single ticket is not a lot. Accept one counter only, never discard sizing.
+    text=re.sub(r'^((?:請)?(?:幫我)?(?:買入|賣出|買|賣|沽出|沽)) *(?:一|1) *(?:張|筆|單) *',r'\1',text)
     for alias,sym in [('歐元兌美元','EURUSD'),('歐元兑美元','EURUSD'),('欧元兑美元','EURUSD')]:
         if text.rstrip('。！!').endswith(alias):
             text=text.replace(alias,sym)
@@ -112,7 +114,9 @@ class DemoChat:
         require(direction==side,'買賣方向不符。')
         original=resolve(q.source,q.b,asset)
         agent=resolve(q.source,q.b,asked)
-        require(len(original)==len(agent)==1 and original[0].name==agent[0].name,
+        require(original and agent,'No matching contract')
+        require(len(original)==len(agent)==1,'Ambiguous contract')
+        require(original[0].name==agent[0].name,
                 '代號唔一致或有多個選擇，請指定券商完整代號。')
         return req,original[0].name
 

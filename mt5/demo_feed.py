@@ -98,6 +98,15 @@ class DemoFeed:
         self.last=ms
         return result
 
+    def portfolio_tick(self,symbol):
+        # The verified server offset applies on this binding only. Keep the selected
+        # instrument's monotonic tick cursor independent of all other contracts.
+        self.check()
+        tick=self.base.symbol_info_tick(symbol)
+        require(tick is not None,'No tick')
+        ms=stamp_ms(tick)-self.offset*1000
+        return SimpleNamespace(time=ms//1000,time_msc=ms,bid=tick.bid,ask=tick.ask)
+
     def copy_rates_from_pos(self,symbol,tf,pos,count):
         frame=next((k for k in PERIODS if getattr(self.base,'TIMEFRAME_'+k,None)==tf),None)
         require(symbol==self.instrument and frame and pos==1 and count==21,'Unsupported bar request')

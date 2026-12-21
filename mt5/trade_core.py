@@ -128,6 +128,7 @@ class Preview:
     filling: str
     checked_at: datetime
     request: dict
+    exposure: tuple|None=None  # Never included in a summary or a request.
     def summary(self):
         return {'account':asdict(self.account),'terminal_path':self.terminal_path,'mode':self.ticket['mode'],
                 'ticket':self.ticket,'bid':self.bid,'ask':self.ask,'reference_entry':self.price,
@@ -185,7 +186,58 @@ def connected_account(api, expected=None, terminal_path=None, *, binding=None):
     if terminal_path is not None: require(path==terminal_path,'Terminal changed since approval')
     return ai,account,path
 
-def preview(api,ticket,limits,now=None,previous=None,*,binding=None):
+def portfolio_state(api,binding,limits,now):
+    """Local only. A different protected Demo contract may remain open."""
+    require(binding is not None and binding.mode=='DEMO' and limits.max_volume<=.01
+            and not getattr(api,'classroom_only',False),'Portfolio protection')
+    positions,orders=api.positions_get(),api.orders_get()
+    require(positions is not None and orders is not None,'Cannot verify open positions/pending orders')
+    require(not orders,'Portfolio pending')
+    from quick_trade import matches, ROOTS, FX
+    def key(symbol):
+        for asset in ROOTS:
+            if matches(symbol,asset): return asset
+        for pair in re.findall(r'(?=([A-Z]{6}))',symbol.upper()):
+            if pair[:3] in FX and pair[3:] in FX and matches(symbol,pair): return pair
+        return symbol.upper()
+    seen={key(limits.symbol)}
+    rows=[]
+    total=0.
+    for p in positions:
+        symbol=getattr(p,'symbol',None)
+        require(valid_symbol(symbol),'Portfolio protection')
+        asset=key(symbol)
+        require(asset not in seen,'Portfolio duplicate')
+        seen.add(asset)
+        ticket=getattr(p,'ticket',None)
+        side=getattr(p,'type',None)
+        require(type(ticket) is int and ticket>0 and type(side) is int and side in (0,1),'Portfolio protection')
+        volume,sl,tp,entry=(broker_num(getattr(p,k,None),'Portfolio protection') for k in ('volume','sl','tp','price_open'))
+        require(volume<=.01,'Portfolio protection')
+        reader=getattr(api,'portfolio_tick',api.symbol_info_tick)
+        bid,ask,_=tick_data(reader(symbol),now)
+        buy=side==0
+        price=bid if buy else ask
+        require((sl<price<tp if buy else tp<price<sl),'Portfolio protection')
+        # Equity includes floating P/L. Also cover the original entry if more conservative.
+        start=max(entry,price) if buy else min(entry,price)
+        loss=api.order_calc_profit(api.ORDER_TYPE_BUY if buy else api.ORDER_TYPE_SELL,symbol,volume,start,sl)
+        require(type(loss) in (float,int) and math.isfinite(loss) and loss<0,'Portfolio protection')
+        total+=-loss+limits.cost_buffer
+        rows.append((ticket,symbol,side,volume,entry,sl,tp))
+    return tuple(sorted(rows)),total
+
+
+def check_portfolio(ai,limits,existing,risk,margin):
+    equity=broker_num(ai.equity,'equity')
+    free=broker_num(ai.margin_free,'free margin')
+    used=broker_num(getattr(ai,'margin',None),'Portfolio protection',False) if existing else 0.
+    require(existing+risk<=equity*limits.risk_pct/100 and
+            margin<=free*limits.max_margin_fraction and
+            used+margin<=(free+used)*limits.max_margin_fraction,'Portfolio limit')
+
+
+def preview(api,ticket,limits,now=None,previous=None,*,binding=None,demo_portfolio=False):
     now=now or utc_now()
     t=validate_ticket(ticket,now,mode=binding.mode if binding else 'DEMO'); limits.check()
     require(t['symbol']==limits.symbol,'Ticket symbol is not the exact locally allowed symbol')
@@ -193,10 +245,14 @@ def preview(api,ticket,limits,now=None,previous=None,*,binding=None):
         require(t==previous.ticket and limits==previous.limits,'Ticket or local limits changed; preview again')
         require(0 <= (now-previous.checked_at).total_seconds() <= 60,'Preview expired (60s); preview again')
     ai,account,path=connected_account(api,previous.account if previous else None,previous.terminal_path if previous else None,binding=binding)
-    # Conservative demo v1: no existing positions or pending orders on ANY symbol.
-    positions,orders=api.positions_get(),api.orders_get()
-    require(positions is not None and orders is not None,'Cannot verify open positions/pending orders')
-    require(len(positions)==0 and len(orders)==0,'Existing positions or pending orders present; no adding/netting in this version')
+    exposure=None
+    if demo_portfolio:
+        exposure,existing=portfolio_state(api,binding,limits,now)
+    else:
+        positions,orders=api.positions_get(),api.orders_get()
+        require(positions is not None and orders is not None,'Cannot verify open positions/pending orders')
+        require(len(positions)==0 and len(orders)==0,'Existing positions or pending orders present; no adding/netting in this version')
+    if previous: require(previous.exposure==exposure,'Portfolio changed')
     info=api.symbol_info(t['symbol'])
     require(info is not None,'Exact broker symbol not found (check suffix)')
     if not getattr(info,'visible',False):
@@ -238,6 +294,7 @@ def preview(api,ticket,limits,now=None,previous=None,*,binding=None):
     margin=api.order_calc_margin(kind,t['symbol'],v,adverse)
     margin=broker_num(margin,'estimated margin')
     require(margin<=free*limits.max_margin_fraction,'Estimated margin exceeds local free-margin cap')
+    if demo_portfolio: check_portfolio(ai,limits,existing,risk,margin)
     execution=int(info.trade_exemode); flags=int(info.filling_mode)
     if execution in (api.SYMBOL_TRADE_EXECUTION_REQUEST,api.SYMBOL_TRADE_EXECUTION_INSTANT) or flags&1:
         fill,fill_name=api.ORDER_FILLING_FOK,'FOK'
@@ -254,7 +311,7 @@ def preview(api,ticket,limits,now=None,previous=None,*,binding=None):
             f"order_check refused or unavailable: {getattr(checked,'retcode',None)} {getattr(checked,'comment','')}")
     # Detect account change around broker check before showing approval.
     connected_account(api,account,path,binding=binding)
-    return Preview(dict(t),account,path,limits,price,bid,ask,spread,point,ticksize,sd,risk,equity,budget,margin,free,fill_name,now,request)
+    return Preview(dict(t),account,path,limits,price,bid,ask,spread,point,ticksize,sd,risk,equity,budget,margin,free,fill_name,now,request,exposure)
 
 class Journal:
     """Local durable attempt ledger. No auto retry; unresolved result locks future sends."""
@@ -326,7 +383,7 @@ def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=
         require(callable(guard),'Approval session required')
         guard()
     require(confirmation==f'{mode} {old.account.login}','Local account confirmation does not match')
-    fresh=preview(api,ticket,limits,now,previous=old,binding=binding)
+    fresh=preview(api,ticket,limits,now,previous=old,binding=binding,demo_portfolio=old.exposure is not None)
     require(0<number(risk_share,'risk_share')<=1 and fresh.risk_estimate<=fresh.risk_budget*risk_share,'Current risk share exceeded')
     # Repreview on any increased risk/margin or filling change instead of silently changing approved conditions.
     require(fresh.risk_estimate<=old.risk_estimate+1e-8 and fresh.margin<=old.margin+1e-8,
@@ -337,9 +394,14 @@ def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=
     try:
         # Final account + expiry checks. Account switching can still race the terminal.
         validate_ticket(fresh.ticket,now or utc_now(),mode=mode)
-        connected_account(api,fresh.account,fresh.terminal_path,binding=binding)
-        positions,orders=api.positions_get(),api.orders_get()
-        require(positions is not None and orders is not None and not positions and not orders,'Exposure changed after check')
+        ai,_,_=connected_account(api,fresh.account,fresh.terminal_path,binding=binding)
+        if fresh.exposure is not None:
+            current,existing=portfolio_state(api,binding,limits,now or utc_now())
+            require(current==fresh.exposure,'Portfolio changed')
+            check_portfolio(ai,limits,existing,fresh.risk_estimate,fresh.margin)
+        else:
+            positions,orders=api.positions_get(),api.orders_get()
+            require(positions is not None and orders is not None and not positions and not orders,'Exposure changed after check')
         # Check the last quote again just before submitting. A new, worse entry needs a new preview.
         last_bid,last_ask,_=tick_data(api.symbol_info_tick(fresh.ticket['symbol']),now or utc_now())
         last_price=last_ask if fresh.ticket['side']=='BUY' else last_bid

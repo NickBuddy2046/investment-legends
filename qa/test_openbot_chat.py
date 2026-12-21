@@ -134,3 +134,97 @@ class Chat(unittest.TestCase):
         self.assertEqual(self.cmd('prepare',new,'BUY','DEMO')['status'],'AUTO_CHECK_LOCAL')
         self.g.local_order.validate(self.g,self.q.pending[0])
         self.assertFalse(self.api.sent)
+
+    def test_one_ticket_is_not_one_lot(self):
+        for text,expected in [('幫我買一張eurusd',('BUY','eurusd')),('幫我買一張 EURUSD',('BUY','EURUSD')),
+                              ('麻煩幫我沽一張歐元兌美元',('SELL','EURUSD')),('買入1張黃金',('BUY','黃金')),
+                              ('幫我買一筆 BTC',('BUY','BTC')),('幫我做空一單 EUR/USD',('SELL','EUR/USD'))]:
+            self.assertEqual(parse_chat(text),expected)
+        for text in ['買一手EURUSD','買一張EURUSD?','可以買一張EURUSD嗎','唔好買一張EURUSD',
+                     '買兩張EURUSD','買一張一張EURUSD','買一張EURUSD 0.02手','買一張EURUSD再買黃金']:
+            self.assertRaises(TradeError,parse_chat,text)
+
+    def gold(self):
+        from types import SimpleNamespace as NS
+        self.api.account.margin=20.
+        self.api.positions=(NS(ticket=111,symbol='XAUUSD',type=0,volume=.01,price_open=2400.,sl=2380.,tp=2440.),)
+        base=self.api.order_calc_profit
+        self.api.order_calc_profit=lambda k,s,v,e,sl:base(k,s,v,e,sl)*(100 if s=='XAUUSD' else 100000)
+        return self.api.positions[0]
+
+    def euro(self):
+        self.f.add('@[首席投資官](agent:lead) 幫我買一張eurusd')
+        mid=self.cmd('buy','EURUSD')['meeting']
+        self.votes(mid)
+        self.assertEqual(self.cmd('tally',mid)['preview_side'],'BUY')
+        self.assertEqual(self.cmd('prepare',mid,'BUY','DEMO')['status'],'AUTO_CHECK_LOCAL')
+        view=self.q.pending[0]
+        self.g.local_order.validate(self.g,view)
+        return view
+
+    def test_one_euro_order_beside_gold(self):
+        p=self.gold()
+        view=self.euro()
+        self.assertEqual(view.ticket['symbol'],'EURUSD.m')
+        self.assertEqual(view.ticket['volume'],.01)
+        self.assertNotIn('exposure',view.summary())
+        self.q.approve_here(view)
+        self.assertEqual(len(self.api.sent),1)
+        sent=self.api.sent[0]
+        self.assertEqual(sent['symbol'],'EURUSD.m')
+        self.assertTrue(0<sent['sl']<1.1<sent['tp'])
+        self.assertEqual((p.volume,p.sl,p.tp),(.01,2380.,2440.))
+        self.assertRaises(TradeError,self.q.approve_here,view)
+        self.assertRaises(TradeError,self.cmd,'buy','EURUSD')
+        self.assertEqual(len(self.api.sent),1)
+
+    def test_duplicate_including_broker_suffix(self):
+        p=self.gold()
+        p.symbol='EURUSD'
+        self.assertRaisesRegex(TradeError,'Portfolio duplicate',self.euro)
+        self.assertFalse(self.api.sent)
+
+    def test_portfolio_missing_sl(self):
+        self.gold().sl=0.
+        self.assertRaisesRegex(TradeError,'Portfolio protection',self.euro)
+        self.assertFalse(self.api.sent)
+
+    def test_portfolio_sum(self):
+        self.gold().sl=2352.
+        self.api.account.equity=10000.
+        self.assertRaisesRegex(TradeError,'Portfolio limit',self.euro)
+        self.assertFalse(self.api.sent)
+
+    def test_portfolio_margin(self):
+        self.gold()
+        self.api.account.margin=100000.
+        self.assertRaisesRegex(TradeError,'Portfolio limit',self.euro)
+        self.assertFalse(self.api.sent)
+
+    def test_changed_after_preview(self):
+        p=self.gold()
+        view=self.euro()
+        p.sl+=1.
+        self.assertRaisesRegex(TradeError,'Portfolio changed',self.q.approve_here,view)
+        self.assertFalse(self.api.sent)
+
+    def test_pending_after_order_check(self):
+        self.gold()
+        view=self.euro()
+        original=self.api.order_check
+        def changed(req):
+            self.api.orders=(object(),)
+            return original(req)
+        self.api.order_check=changed
+        self.assertRaisesRegex(TradeError,'Portfolio pending',self.q.approve_here,view)
+        self.assertFalse(self.api.sent)
+
+    def test_no_relaxation_on_live_or_legacy(self):
+        from dataclasses import replace
+        from trade_core import portfolio_state,preview,utc_now
+        self.gold()
+        view=self.euro()
+        self.assertRaisesRegex(TradeError,'Existing positions',preview,self.api,view.ticket,self.q.limits,binding=self.b)
+        self.assertRaises(TradeError,portfolio_state,self.api,replace(self.b,mode='LIVE'),self.q.limits,utc_now())
+        self.assertRaises(TradeError,portfolio_state,self.api,None,self.q.limits,utc_now())
+        self.assertFalse(self.api.sent)

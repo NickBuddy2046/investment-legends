@@ -1,8 +1,8 @@
-# Investment Legends 四大天王 · v7.4 RC9.5.1
+# Investment Legends 四大天王 · v7.4 RC9.5.2
 
 **[一句提問、六人協作、一次確認或自動確認](OPENBOT.md)**
 
-RC9.5.1 測試版。自動單按工作台回執回報成交狀態、實際成交價和手數及要求的止損止盈。結果未明請查 MT5，切勿重送。安裝不會啟用交易。Demo 首次配對後可以直接在「四大天王 AI 交易室」對首席投資官講「幫我買黃金」。只有主動啟用「OpenBot 一句落單」的 Demo 可以根據聊天原句自動送單，每張上限 0.01 手，即使有反對票仍可執行。一般提問不會自動送單。真倉仍需另行授權。詳見 [操作及限制](OPENBOT.md)。
+RC9.5.2 測試版。Demo「OpenBot 一句落單」接受「幫我買一張 EURUSD」等單筆指示，可持有不同品種，同一品種限一倉。自動單按工作台回執回報成交狀態、實際成交價和手數及要求的止損止盈。結果未明請查 MT5，切勿重送。安裝不會啟用交易。Demo 首次配對後可以直接在「四大天王 AI 交易室」對首席投資官講「幫我買黃金」。只有主動啟用「OpenBot 一句落單」的 Demo 可以根據聊天原句自動送單，每張上限 0.01 手，即使有反對票仍可執行。一般提問不會自動送單。真倉仍需另行授權。詳見 [操作及限制](OPENBOT.md)。
 
 **[RC9 多標的交易室新手教學](OPENBOT.md)**　選擇交易室時可留空標的，連接後每次直接問。下文的預先選擇商品、單一合約及 MCP 設定只供舊模式。
 
@@ -43,7 +43,7 @@ RC9.5.1 測試版。自動單按工作台回執回報成交狀態、實際成交
 
 ## 手動安裝及說明
 
-[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.5.1-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
+[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.5.2-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
 巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確指定交易方向、商品和參數或授權試算時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
 
@@ -55,7 +55,7 @@ RC9.5.1 測試版。自動單按工作台回執回報成交狀態、實際成交
 2. 在已登入的專用 MT5 終端選取帳戶和商品，核對本機風控。選「對話確認連結」，保留預設「本機自動配對」，先使用 Demo。重開 AI 對話，請下單專員只查報價。
 3. AI 回覆專屬連結。用戶在這部電腦開啟連結，或在工作台開啟待確認工單，核對本機網址，輸入工作台的 8 位本人確認碼，檢視交易資料，親自按確認。Windows 在重新檢查後送出一次市價請求。用戶可要求 AI 查詢精簡回執，最終以 MT5 成交與持倉為準。
 
-**測試候選版，請先使用 Demo。** 本版包含真實送單能力。LIVE 預設關閉，每次須在 Windows 另行啟用。本機 Demo 及 LIVE 均免設 HTTPS。只有另外選用雲端 AI 遠端真倉模式才需要自管固定 HTTPS。舊版 Relay 與本機 JSON 仍只限 Demo。只支援帳戶空倉且無掛單時，帶 SL 及 TP 的單筆市價開倉。實際券商、公開 HTTPS 和各 AI 宿主尚待[實機驗收](qa/LINK-TESTS.md)。
+**測試候選版，請先使用 Demo。** 本版包含真實送單能力。LIVE 預設關閉，每次須在 Windows 另行啟用。本機 Demo 及 LIVE 均免設 HTTPS。只有另外選用雲端 AI 遠端真倉模式才需要自管固定 HTTPS。舊版 Relay 與本機 JSON 仍只限 Demo。只支援附 SL 及 TP 的市價新單，須無掛單。除 Demo「OpenBot 一句落單」可按限制持有不同品種外，其餘模式須空倉。實際券商、公開 HTTPS 和各 AI 宿主尚待[實機驗收](qa/LINK-TESTS.md)。
 
 ## 六個 Skills
 

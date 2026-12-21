@@ -53,7 +53,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.5.1')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.5.2')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -351,7 +351,7 @@ class QuickPanel:
                 notice+='\n授權同一 Windows 使用者下的本機程式查指定商品五週期匿名行情、投票及要求預覽。\n僅在可信電腦使用，六個角色共用 Windows 身份。'
             strict=room or (self.plugin.get() and self.strict.get())
             if chat:
-                notice+='\n只限「四大天王 AI 交易室」內唯一人類發訊者。程式唯讀核對原句、發訊人同任務。\n每次明確講「幫我買黃金」等指示，四票反對仍會按風控自動送一單。\n問句唔會自動落單。換線會重新召集一次，最長六分鐘。按取消預覽可中止。'
+                notice+='\n只限「四大天王 AI 交易室」內唯一人類發訊者。程式唯讀核對原句、發訊人同任務。\n每次明確講「幫我買黃金」等指示，四票反對仍會按風控自動送一單。\n「一張」指一筆，手數由風控計。全戶合計風險受限，有掛單暫停。\n問句唔會自動落單。換線會重新召集一次，最長六分鐘。按取消預覽可中止。'
             elif automatic:
                 notice+='\n自動確認只適用於你在本機輸入並授權的單次買賣指示。\n四席即使全部反對，通過風控後仍會直接送單，不再詢問。\n一般聊天只會分析或預覽。按「取消預覽」可撤回尚未執行的指示。'
             else:
@@ -371,7 +371,7 @@ class QuickPanel:
                 scope='多標的  ·  涵蓋帳戶內符合條件的合約，每張單須本人核對完整代號。點差與偏離另限 50 points。' if room else f'{i.name}  {i.description}\n合約大小 {i.trade_contract_size} · 報價盈虧幣別 {i.currency_profit}'
                 if automatic:
                     scope='只限本機指示的合約及方向。點差與偏離另限 50 points。'
-                if chat: scope='只限 Demo。接受啟用後單一商品市價新單，點差與偏離另限 50 points。'
+                if chat: scope='只限 Demo。每次一筆市價單。可持有不同品種，同品種限一倉。點差與偏離另限 50 points。'
                 expected='AUTO '+label if automatic else label
                 action='自動確認已授權指示，不會再等你按確認。' if automatic else '每次本人按確認才送單。'
                 answer=simpledialog.askstring(('自動確認' if automatic else '本人啟用')+' · 本次連線',
@@ -440,7 +440,7 @@ class QuickPanel:
                 self.detail.set('等待提問   ·   每輪重新掃描券商合約，毋須重新連線。')
                 if chat:
                     self.status.set('已連接首席投資官 · 直接喺 OpenBot 交易室講一句就得。')
-                    self.detail.set('「今日黃金行情如何？」只分析。\n「幫我買黃金」收齊四票、風控通過就自動落單。\n只限模擬帳戶，每單最多 0.01 手，附止損止盈。')
+                    self.detail.set('「今日黃金行情如何？」只分析。\n「幫我買黃金」收齊四票、風控通過就自動落單。\n「幫我買一張 EURUSD」＝一筆，最多 0.01 手。不同品種共用風險上限。')
                 elif automatic:
                     self.status.set('自動確認 · 請在上方輸入明確買賣指示，再把委派貼給首席投資官。')
                     self.detail.set('只限本機授權的單次指示。四席反對仍可送單。\n聊天提問不會自動執行。只用可信任的私人頻道。')

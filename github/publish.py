@@ -13,7 +13,7 @@ import sys
 import tempfile
 import zipfile
 ROOT=Path(__file__).resolve().parents[1]
-TAG='v7.4-rc9.5.1'; ASSET='Investment-Legends-v7.4-RC9.5.1-One-Click-Installer.zip'
+TAG='v7.4-rc9.5.2'; ASSET='Investment-Legends-v7.4-RC9.5.2-One-Click-Installer.zip'
 PREVIOUS_MANIFEST_SHA='3cdde34389150e158340fc0f549604d4d4b40220b8ad3baa585e20308712311d'
 
 

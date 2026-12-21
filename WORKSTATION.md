@@ -2,14 +2,14 @@
 
 **[一句提問、六人協作、一次確認或自動確認](OPENBOT.md)**
 
-RC9.5.1 測試版。自動單按工作台回執回報成交狀態、實際成交價和手數及要求的止損止盈。結果未明請查 MT5，切勿重送。安裝不會啟用交易。Demo 首次配對後可以直接在「四大天王 AI 交易室」對首席投資官講「幫我買黃金」。只有主動啟用「OpenBot 一句落單」的 Demo 可以根據聊天原句自動送單，每張上限 0.01 手，即使有反對票仍可執行。一般提問不會自動送單。真倉仍需另行授權。詳見 [操作及限制](OPENBOT.md)。
+RC9.5.2 測試版。Demo「OpenBot 一句落單」接受「幫我買一張 EURUSD」等單筆指示，可持有不同品種，同一品種限一倉。自動單按工作台回執回報成交狀態、實際成交價和手數及要求的止損止盈。結果未明請查 MT5，切勿重送。安裝不會啟用交易。Demo 首次配對後可以直接在「四大天王 AI 交易室」對首席投資官講「幫我買黃金」。只有主動啟用「OpenBot 一句落單」的 Demo 可以根據聊天原句自動送單，每張上限 0.01 手，即使有反對票仍可執行。一般提問不會自動送單。真倉仍需另行授權。詳見 [操作及限制](OPENBOT.md)。
 
 **[RC9 多標的交易室新手教學](OPENBOT.md)**　選擇交易室時可留空標的，連接後每次直接問。下文的預先選擇商品、單一合約及 MCP 設定只供舊模式。
 
 **[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
 
 
-**開啟方式**　[下載 Windows 完整版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.5.1-One-Click-Installer.zip)，解壓到新資料夾後開啟 `MT5-Workspace-Windows.cmd`。也可請同機助手按 [AI 安裝說明](AI-SETUP.md) 執行 `--target openbot --upgrade --workstation`。一部電腦只開一個工作台。舊版可保留。
+**開啟方式**　[下載 Windows 完整版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.5.2-One-Click-Installer.zip)，解壓到新資料夾後開啟 `MT5-Workspace-Windows.cmd`。也可請同機助手按 [AI 安裝說明](AI-SETUP.md) 執行 `--target openbot --upgrade --workstation`。一部電腦只開一個工作台。舊版可保留。
 
 ## 示範前五分鐘
 
@@ -44,4 +44,4 @@ RC9.5.1 測試版。自動單按工作台回執回報成交狀態、實際成交
 
 同一入口按 MT5 帳戶類型判斷。只在本人登入真倉後顯示 **LIVE 真倉** 和獨立啟用選項。本人勾選風險確認，啟用合約時輸入 LIVE、空格及帳號，每張單再按「確認真倉送出」。插件不能代按。對話中要求真倉預覽時必須明確指定 LIVE。斷線、換帳戶或換終端須重新連接。啟用不設固定時限。
 
-本版只支援空倉時開一張附 SL、TP 的市價單，未支援管理已有持倉。真倉使用真實資金，尚未做真倉成交驗收。Alpari 的特定 BITCOIN 規格和兩小時校時例外只適用於已驗證的模擬伺服器。其他帳戶須通過標準合約與報價檢查。
+只支援附 SL、TP 的市價新單，須無掛單。Demo「OpenBot 一句落單」可按[合計風險限制](OPENBOT.md)持有不同品種，其餘模式須空倉。不會管理已有持倉。真倉使用真實資金，尚未做真倉成交驗收。Alpari 的特定 BITCOIN 規格和兩小時校時例外只適用於已驗證的模擬伺服器。其他帳戶須通過標準合約與報價檢查。

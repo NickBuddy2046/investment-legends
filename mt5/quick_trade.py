@@ -172,7 +172,7 @@ class Quick:
         require(all(abs(old[k]-current[k])<=self.limits.max_drift_price+1e-10 for k in ('bid','ask')),
                 '價格偏離上限，請重新掃描和分析')
 
-    def build(self,side,rule,expected=None):
+    def build(self,side,rule,expected=None,*,demo_portfolio=False):
         require(self.pending is None,'已有待核對預覽')
         if self.ballot:
             self.ballot.check(self.ballot.meeting)
@@ -187,7 +187,7 @@ class Quick:
         ticket=dict(values,schema=SCHEMA,intent='USER_SELECTED',symbol=self.symbol,side=side,
                     mode=self.b.mode,proposal_id=str(uuid.uuid4()),created_at=stamp(now),
                     expires_at=stamp(now+timedelta(minutes=1)))
-        view=preview(self.api,ticket,self.limits,binding=self.b)
+        view=preview(self.api,ticket,self.limits,binding=self.b,demo_portfolio=demo_portfolio)
         require(view.risk_estimate<=view.risk_budget*rule['risk_share'],'超出指定風險預算')
         self.check()
         self.scans.clear()
@@ -202,7 +202,7 @@ class Quick:
         self.record('PREVIEW',view,rule)
         return view
 
-    def propose(self,scan_id,symbol,side,method,rr,risk_share,mode,atr=None):
+    def propose(self,scan_id,symbol,side,method,rr,risk_share,mode,atr=None,*,demo_portfolio=False):
         require(mode==self.b.mode,'帳戶模式不符')
         require(self.pending is None,'已有待核對預覽')
         require(symbol==self.symbol and scan_id in self.scans,'代號不符或掃描已失效')
@@ -211,7 +211,7 @@ class Quick:
         require(method in ('swing','atr') and (method=='atr')==(atr is not None),'請核對止損算法')
         rule=dict(method=method,rr=rr,risk_share=risk_share)
         if atr is not None: rule['atr']=atr
-        self.build(side,rule,old)
+        self.build(side,rule,old,demo_portfolio=demo_portfolio)
         return dict(status='LOCAL_PREVIEW_ONLY',symbol=symbol,side=side,submitted=False)
 
     def cancel(self):
