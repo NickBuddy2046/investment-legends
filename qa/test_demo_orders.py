@@ -126,6 +126,32 @@ class DemoOrders(unittest.TestCase):
         self.assertRaises(TradeError,probe,self.d,self.b,self.api.info,'BTC')
         self.assertFalse(self.api.checks or self.api.sent)
 
+    def calibration_series(self,series,wall_jump=0):
+        clock=[0]
+        def read():
+            stamp=next(ms for at,ms in reversed(series) if at<=clock[0])
+            ms=17200000+stamp
+            return NS(time_msc=ms,time=ms//1000)
+        def wait(sec): clock[0]+=round(sec*1000)
+        return sample_offset(read,lambda:10000+clock[0]/1000+(wall_jump if clock[0]>=900 else 0),
+                             lambda:clock[0]/1000,wait)
+
+    def test_audchf_cached_first_tick(self):
+        # Irregular arrivals. The initial cached quote predates the observation window.
+        self.assertEqual(self.calibration_series([(0,-2110),(1050,940),(2550,2460),(3300,3150)]),
+                         (7200,17203150))
+
+    def test_quiet_start_needs_three_fresh_ticks(self):
+        self.assertEqual(self.calibration_series([(0,-4300),(3000,2920),(3600,3500),(4800,4700)]),
+                         (7200,17204700))
+        for series in ([(0,-4400)],[(0,-3000),(2100,2000),(3600,3500)],[(0,0),(300,180),(600,330)]):
+            self.assertRaisesRegex(TradeError,'Q06',self.calibration_series,series)
+
+    def test_clock_jump_and_backwards_are_not_rebased(self):
+        self.assertRaisesRegex(TradeError,'Q05',self.calibration_series,[(0,0),(300,-1)])
+        self.assertRaisesRegex(TradeError,'Q05',self.calibration_series,[(0,0),(300,300),(1500,1500)],3)
+        self.assertRaisesRegex(TradeError,'Q05',self.calibration_series,[(0,0),(300,1500)])
+
     def test_calibration(self):
         def simulate(offset,frozen=False):
             t=[0.]

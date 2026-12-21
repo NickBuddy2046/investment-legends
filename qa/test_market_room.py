@@ -33,7 +33,7 @@ class Multi(unittest.TestCase):
         self.spread=3
         def tick(s):
             i=self.symbols[s]
-            now=int(time.time())-self.age
+            now=getattr(self,'replay_stamp',int(time.time())-self.age)
             return NS(time=now,time_msc=now*1000,bid=i.price,ask=round(i.price+self.spread*i.point,7))
         a.symbol_info_tick=tick
         def bars(s,tf,pos,n):
@@ -54,6 +54,17 @@ class Multi(unittest.TestCase):
     def cmd(self,*args):
         who,name,p=desk.request(list(args))
         return self.g.call(name,p,None if who=='cio' else who)
+
+    def test_shifted_cache_can_only_enter_calibration(self):
+        from unittest.mock import patch
+        self.age=-7192
+        with patch('market_room.SERVER',self.b.account.server), patch('market_room.DemoFeed',side_effect=TradeError('Q06 need new ticks')) as feed:
+            self.assertRaisesRegex(TradeError,'Q06',self.cmd,'research','EURUSD')
+            feed.assert_called_once()
+            self.age=-7180
+            self.assertRaisesRegex(TradeError,'Stale',self.cmd,'research','EURUSD')
+            feed.assert_called_once()
+        self.assertFalse(self.q.scans or self.q.pending or self.api.sent)
 
     def meet(self,action,asset,sym,bias='WAIT'):
         data=self.cmd(action,asset)
@@ -212,7 +223,8 @@ class Multi(unittest.TestCase):
         self.assertFalse(self.api.sent)
 
     def test_two_replays(self):
-        self.age=148517
+        # A closed-session tick must not move when the test crosses a second.
+        self.replay_stamp=int(time.time())-148517
         for query,name in [('EURUSD','EURUSD.m'),('黃金','XAUUSD')]:
             self.assertRaises(TradeError,self.cmd,'plan',query)
             x=self.meet('replay-buy',query,name)

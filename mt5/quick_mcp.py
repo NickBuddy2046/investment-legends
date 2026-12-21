@@ -171,7 +171,7 @@ class Gateway:
                             msg=hint
                             break
                 code=issue(e)
-                if code in ('I01','I02','I03','I04','I05','I06','P05','S03','S04','R06','R07','R08','R09'):
+                if code in ('I01','I02','I03','I04','I05','I06','P05','S03','S04','R06','R07','R08','R09','Q05','Q06'):
                     from guidance import CODES
                     msg=' '.join(CODES[code])
                 if code=='X00' and str(e)=='Invalid input': msg='Invalid arguments. Use an actual instrument and an explicit supported goal.'

@@ -189,8 +189,13 @@ class MarketQuick(Quick):
             require(self.source.symbol_select(i.name,True),'未能加入市場報價')
         if not self.historical and self.b.mode=='DEMO' and self.b.account.server==SERVER:
             tick=self.source.symbol_info_tick(i.name)
-            require(tick and ( -5<=time.time()-tick.time<=15 or abs(tick.time-time.time()-7200)<=5),'Stale or future tick')
-            if matches_profile(self.b,i) or abs(tick.time-time.time()-7200)<=5:
+            require(tick,'No tick returned from MT5')
+            age=time.time()-tick.time
+            # A cached +02 quote only starts sampling. DemoFeed must still
+            # verify three distinct recent observations before market access.
+            shifted=-1<=age+7200<=15
+            require(-5<=age<=15 or shifted,'Stale or future tick')
+            if matches_profile(self.b,i) or shifted:
                 self.api=DemoFeed(self.source,self.b,i)
         self.check()
 

@@ -29,6 +29,16 @@ class NaturalOrders(unittest.TestCase):
         self.assertIsNone(self.g.local_order)
         return r['result']['content'][0]['text']
 
+    def test_clock_error_is_actionable_not_an_authorization_error(self):
+        for code in ('Q05','Q06'):
+            with patch.object(self.q,'select',side_effect=TradeError(code+' private detail')):
+                msg=self.rpc('幫我買 GBPCHF')
+            self.assertIn('BLOCKED '+code,msg)
+            self.assertIn('報價',msg)
+            self.assertNotIn('authorization',msg)
+            self.assertNotIn('private detail',msg)
+            self.assertFalse(self.api.sent)
+
     def meeting(self,text,side='BUY'):
         self.f.add('@[首席投資官](agent:lead) '+text)
         route=side.lower()+('-sized' if '手' in text else '')

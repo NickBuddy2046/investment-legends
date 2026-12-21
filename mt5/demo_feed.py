@@ -1,4 +1,4 @@
-"""Narrow, session-local adapter for the measured Alpari Demo crypto CFD.
+"""Session-local time adapter for validated Alpari Demo contracts.
 Only tick and supported bar timestamps are translated. No PC clock or ticket changes.
 """
 from types import SimpleNamespace
@@ -31,26 +31,34 @@ def sample_offset(read,wall=time.time,elapsed=time.monotonic,sleep=time.sleep):
     # No rounding arbitrary broker timestamps into a fresh quote. Accept only
     # the two known encodings, on a moving feed with bounded arrival lag.
     start=elapsed()
+    origin=wall()
     last=None
     count=0
     while elapsed()-start<10:
         stamp=stamp_ms(read())
         now=wall()
+        at=elapsed()
+        require(abs((now-origin)-(at-start))<2,'Q05 clock changed')
+        if at-start>=10: break
         if last is None:
-            offset=7200 if abs(stamp/1000-now-7200)<=5 else 0
-            first=stamp
-            began=elapsed()
-        require(-1<=now+offset-stamp/1000<=5,'Q05 quote time not verified')
+            offset=7200 if -1<=now+7200-stamp/1000<=15 else 0
+        lag=now+offset-stamp/1000
+        require(-1<=lag<=15,'Q05 quote time not verified')
         require(last is None or stamp>=last,'Q05 clock moved backwards')
-        if last!=stamp:
-            last=stamp
+        # The first read may be a cached tick. Never time a moving feed from
+        # an old quote, or count a repeated read as another observation.
+        if lag>5:
+            count=0
+        elif last!=stamp and lag<=2:
+            if not count:
+                first,began=stamp,at
             count+=1
-        if count>=3 and stamp-first>=1000 and elapsed()-began>=1:
-            require(abs((stamp-first)/1000-(elapsed()-began))<=2 and
-                    now+offset-stamp/1000<=2,'Q05 inconsistent feed time')
-            return offset,last
+            if count>=3 and stamp-first>=1000 and at-began>=1:
+                require(abs((stamp-first)/1000-(at-began))<=2,'Q05 inconsistent feed time')
+                return offset,stamp
+        last=stamp
         sleep(.15)
-    require(False,'Q05 need new ticks')
+    require(False,'Q06 need new ticks')
 
 
 class DemoFeed:

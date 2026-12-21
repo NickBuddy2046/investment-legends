@@ -183,16 +183,19 @@ class QuoteWindow(unittest.TestCase):
     def test_eurchf_secretary_to_receipt(self):
         self.check_eurchf_receipt('聯席秘書')
 
-    def check_eurchf_receipt(self,title):
+    def test_audchf_secretary_to_receipt(self):
+        self.check_eurchf_receipt('聯席秘書','AUD','幫我BUY')
+
+    def check_eurchf_receipt(self,title,base='EUR',verb='幫我buy'):
         from decimal import Decimal
         from copy import copy
         item=copy(self.item)
-        item.currency_base='EUR'
-        item.name=item.description='EURCHF'
+        item.currency_base=base
+        item.name=item.description=base+'CHF'
         self.symbols[item.name]=item
-        self.f.add('@['+title+'](agent:lead) 幫我buy 0.01 EURCHF')
+        self.f.add('@['+title+'](agent:lead) '+verb+' 0.01 '+item.name)
         self.side='BUY'
-        self.mid=self.cmd('buy-sized','EURCHF')['meeting']
+        self.mid=self.cmd('buy-sized',item.name)['meeting']
         self.votes(self.mid)
         self.assertEqual(self.cmd('tally',self.mid)['preview_side'],'BUY')
         self.assertEqual(self.cmd('prepare',self.mid,'BUY','DEMO')['status'],'AUTO_CHECK_LOCAL')
@@ -200,12 +203,12 @@ class QuoteWindow(unittest.TestCase):
         self.order=self.g.local_order
         self.assertEqual(self.order.requested_volume,Decimal('0.01'))
         self.assertEqual(self.view.ticket['volume'],.01)
-        self.assertEqual(self.view.ticket['symbol'],'EURCHF')
+        self.assertEqual(self.view.ticket['symbol'],item.name)
         self.assertEqual(self.view.ticket['side'],'BUY')
         self.spread+=1
         self.api.result.price=self.view.price+item.point
         self.assertLess(self.view.ticket['sl'],self.api.result.price)
         self.assertGreater(self.view.ticket['tp'],self.api.result.price)
         self.success()
-        self.assertRaises(TradeError,self.cmd,'buy-sized','EURCHF')
+        self.assertRaises(TradeError,self.cmd,'buy-sized',item.name)
         self.assertEqual(len(self.api.sent),1)
