@@ -26,7 +26,7 @@ py -3.13 -I -B $setup --target openbot --upgrade --workstation
 if ($LASTEXITCODE -ne 0) { throw 'Review setup result' }
 ```
 
-3. 核對版本為 v7.4-rc9.1，且 `ok`、`skills_verified`、`desk_dependencies_verified` 全部為 true。工作台開啟後，手動標的留空。本人連接 MT5，先用「連接交易室 · 只試算」。首次設定或升級必須按「複製交易室指令」，貼入私人交易室的「設定 → 指令」。本機六個技能通過檢查亦要在 OpenBot 確認角色分配。
+3. 核對版本為 v7.4-rc9.2，且 `ok`、`skills_verified`、`desk_dependencies_verified` 全部為 true。工作台開啟後，手動標的留空。本人連接 MT5，先用「連接交易室 · 只試算」。首次設定或升級必須按「複製交易室指令」，貼入私人交易室的「設定 → 指令」。本機六個技能通過檢查亦要在 OpenBot 確認角色分配。
 
 課堂休市示範可講「請四大天王用黃金做歷史回放，示範買入，只試算，唔好送單」。請保留歷史時間標示。
 
@@ -79,7 +79,7 @@ if ($hash -ne '26E7DF8A068D22470429D9A29462C35DD55AE98F957F02D90FD1C68D53BA2434'
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```
 
-安裝器自行下載[RC9 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.1-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
+安裝器自行下載[RC9 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.2-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
 
 ## 安裝結果
 

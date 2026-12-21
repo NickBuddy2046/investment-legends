@@ -16,6 +16,7 @@ class Ballot:
     def clear(self):
         self.meeting=None
         self.base=None
+        self.execution_base=None
         self.votes={}
         self.until=0
         self.allowed=None

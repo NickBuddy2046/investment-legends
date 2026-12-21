@@ -32,6 +32,21 @@ class Room(Gateway):
         if role is None: return [SCAN,TALLY]+([FIND] if hasattr(self.quick,'select') else [])
         return [PREPARE] if role=='trader' else ([BRIEF,CAST] if role in ROLES else [])
 
+    def demo_direct(self):
+        return self.quick.b.mode=='DEMO' and self.goal in ('DIRECT_BUY','DIRECT_SELL')
+
+    def directed_market(self):
+        q,b=self.quick,self.ballot
+        current=q.market(self.ready_side)
+        if self.demo_direct():
+            # Fresh price for a market instruction, never new evidence for the votes.
+            require(current['symbol']==b.base['symbol']==q.symbol,'Contract changed')
+            require(current['m15']==b.base['m15'],'M15 已換線或歷史數據有變，請重新分析')
+            require(self.ready_side in current['sides'],'交易方向或合約權限已變更')
+        else:
+            q.compare(b.base,current)
+        return current
+
     def dispatch(self,name,args,role):
         q,b=self.quick,self.ballot
         if name=='room_find':
@@ -101,8 +116,7 @@ class Room(Gateway):
                     # The four votes are never rewritten. An explicit user direction
                     # has its own label and still requires local review and risk checks.
                     self.ready_side=self.goal.split('_')[1]
-                    current=q.market(self.ready_side)
-                    q.compare(b.base,current)
+                    current=self.directed_market()
                     b.check(mid)
                     b.final_id=secrets.token_urlsafe(18)
                     b.allowed=self.ready_side
@@ -148,6 +162,14 @@ class Room(Gateway):
             opts=dict(mode=q.b.mode,side=self.ready_side,symbol=q.symbol,scan_id=b.final_id,
                       method='swing',risk_share=.5,rr=2)
             b.permit(opts)
+            if self.demo_direct():
+                require(not q.pending and b.execution_base is None and b.final_id in q.scans,
+                        '掃描已失效')
+                fresh=self.directed_market()
+                b.check(mid)
+                # Bind once, retain the original meeting expiry and all post-preview guards.
+                b.execution_base=deepcopy(fresh)
+                q.scans[b.final_id]=(q.scans[b.final_id][0],deepcopy(fresh))
             return q.propose(**opts)
         require(q.classroom and q.b.mode=='DEMO' and not q.pending,'Example only')
         # Use a new quote, independent of the research window. The GUI and adapter both prohibit execution.

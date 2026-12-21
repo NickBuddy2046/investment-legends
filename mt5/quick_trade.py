@@ -176,7 +176,8 @@ class Quick:
         require(self.pending is None,'已有待核對預覽')
         if self.ballot:
             self.ballot.check(self.ballot.meeting)
-            require(expected and expected==self.ballot.base and side==self.ballot.allowed,'四席核票未通過')
+            anchor=self.ballot.execution_base or self.ballot.base
+            require(expected and expected==anchor and side==self.ballot.allowed,'四席核票未通過')
         current=self.market(side)
         if expected is not None:
             self.compare(expected,current)

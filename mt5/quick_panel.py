@@ -49,7 +49,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.1')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.2')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -221,6 +221,9 @@ class QuickPanel:
 
     def error(self,e):
         self.code=issue(e)
+        if self.code=='R03' and 'Stop on wrong side' in str(e):
+            self.status.set('R03  ·  現價已越過結構止損位，請等新一根 M15 收線後再分析。未送單。')
+            return
         if (self.demo_orders or self.workspace) and self.code=='R05':
             self.status.set(str(e))
             return
@@ -428,7 +431,8 @@ class QuickPanel:
             votes=self.gateway.ballot.votes
             warnings=[names[r]+'（'+('觀望' if v['stance']=='WAIT' else '反向')+'）'+v['risk'][:45] for r,v in votes.items() if v['stance']!=t['side']]
             self.dissent.set('本人指示單 · '+('未獲一致支持，請核對風險\n'+'\n'.join(warnings) if warnings else '四席同向'))
-            self.status.set('請核對本人指定方向及合約，未送單。')
+            self.status.set('按準備時新報價計算，請核對方向、價格及風險。未送單。' if mode=='DEMO'
+                            else '請核對本人指定方向及合約，未送單。')
         if self.readonly:
             prefix='指定方向演練，並非投票建議' if self.gateway.goal.startswith('DRILL_') else '只試算'
             self.status.set(q.symbol+'   /   '+prefix+' · 無送單功能')

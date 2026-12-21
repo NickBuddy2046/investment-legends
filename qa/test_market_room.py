@@ -136,3 +136,76 @@ class Multi(unittest.TestCase):
         self.symbols['XAUUSD'].trade_contract_size=1
         self.assertRaises(TradeError,self.cmd,'prepare',x['meeting'],'BUY','DEMO')
         self.assertFalse(self.q.pending or self.api.sent)
+
+    def moving(self,action='buy',vote='WAIT'):
+        self.connect(False)
+        s='XAUUSD'
+        rows=self.api.copy_rates_from_pos(s,15,1,21)
+        self.api.copy_rates_from_pos=lambda *args:rows
+        mid=self.cmd(action,s)['meeting']
+        for r in ROLES:
+            self.cmd('brief',r,mid)
+            self.cmd('vote',r,mid,vote,'fact '+r,'risk '+r,'gap')
+        return mid,self.symbols[s]
+
+    def test_new_demo_quote_only_at_preparation(self):
+        mid,i=self.moving()
+        original=copy.deepcopy(self.g.ballot.base)
+        deadline=self.g.ballot.until
+        i.price+=2
+        result=self.cmd('tally',mid)
+        self.assertEqual(len(result['objections']),4)
+        i.price+=2
+        self.cmd('prepare',mid,'BUY','DEMO')
+        view=self.q.pending[0]
+        self.assertEqual(self.g.ballot.base,original)
+        self.assertEqual(self.g.ballot.until,deadline)
+        self.assertEqual(view.price,2404.03)
+        self.assertAlmostEqual(view.ticket['sl'],2399.19)
+        self.assertAlmostEqual(view.ticket['tp'],2413.71)
+        self.assertFalse(self.api.sent)
+        self.assertRaises(TradeError,self.cmd,'prepare',mid,'BUY','DEMO')
+        i.price-=.51
+        self.assertRaises(TradeError,self.q.approve_here,view)
+        self.assertFalse(self.api.sent)
+
+    def test_fresh_sell_does_not_move_after_preview(self):
+        mid,i=self.moving('sell')
+        self.cmd('tally',mid)
+        i.price-=3
+        self.cmd('prepare',mid,'SELL','DEMO')
+        self.assertEqual(self.q.pending[0].price,2397)
+        i.price+=2
+        self.assertRaises(TradeError,self.q.refresh)
+        self.assertFalse(self.api.sent or self.q.pending)
+
+    def test_consensus_still_uses_research_price(self):
+        mid,i=self.moving('plan','BUY')
+        i.price+=2
+        self.assertRaises(TradeError,self.cmd,'tally',mid)
+        self.assertFalse(self.api.sent or self.q.pending)
+
+    def test_new_demo_quote_keeps_bar_guard(self):
+        mid,i=self.moving()
+        self.cmd('tally',mid)
+        self.api.copy_rates_from_pos()[0]['high']+=1
+        self.api.copy_rates_from_pos()[-1]['low']-=1
+        self.assertRaises(TradeError,self.cmd,'prepare',mid,'BUY','DEMO')
+        self.assertFalse(self.api.sent or self.q.pending)
+
+    def test_new_demo_quote_rejects_stale(self):
+        mid,i=self.moving()
+        self.cmd('tally',mid)
+        self.age=30
+        self.assertRaises(TradeError,self.cmd,'prepare',mid,'BUY','DEMO')
+        self.assertFalse(self.api.sent or self.q.pending)
+
+    def test_broken_stop_is_not_a_stale_quote(self):
+        from guidance import issue
+        mid,i=self.moving()
+        self.cmd('tally',mid)
+        i.price-=3
+        with self.assertRaises(TradeError) as ex:
+            self.cmd('prepare',mid,'BUY','DEMO')
+        self.assertEqual(issue(ex.exception),'R03')
+        self.assertFalse(self.api.sent or self.q.pending)

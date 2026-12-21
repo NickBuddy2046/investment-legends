@@ -14,7 +14,7 @@ ISSUES=(
  ('A04',('permission disabled','trading or external','trading/expert'),'交易權限受限','請核對帳戶及終端權限。課堂先用離線練習，不降低保護。'),
  ('S01',('無候選','找不到符合','商品清單','未獲本機授權','exact broker','選擇一個合約'),'未選定合約','重掃清單，核對實際代號、幣別、合約大小與最小手數。'),
  ('S02',('合約規格','合約或規格','此方向','合約權限','broker does not allow','not permit market'),'合約或交易方向受限','核對合約規格及交易方向，請勿改用其他商品代替。'),
- ('Q01',('stale or future tick','no tick','invalid broker tick','bid/ask','市場報價顯示'),'報價未更新','檢查 Bid/Ask、交易時段、MT5 連線與 Windows 時鐘。超過 15 秒會暫停。'),
+ ('Q01',('stale or future tick','no tick','invalid broker tick','invalid crossed bid/ask','市場報價顯示'),'報價未更新','檢查 Bid/Ask、交易時段、MT5 連線與 Windows 時鐘。超過 15 秒會暫停。'),
  ('Q02',('m15','換線','歷史數據'),'已收 M15 資料不足或有變','開啟該合約的 M15 圖表，待至少 21 根已收線同步後重新分析。'),
  ('Q03',('spread','點差'),'點差超限','以 Ask 減 Bid 核對價格單位，等待點差恢復。'),
  ('Q04',('偏離','price moved','quote moved','quote/risk','掃描已失效','行情已過期'),'報價偏離或掃描失效','作廢舊預覽，重新掃描及分析。'),
