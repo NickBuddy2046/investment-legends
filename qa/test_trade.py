@@ -17,7 +17,7 @@ class FakeMT5:
     SYMBOL_TRADE_EXECUTION_REQUEST=0; SYMBOL_TRADE_EXECUTION_INSTANT=1; SYMBOL_TRADE_EXECUTION_MARKET=2
     ORDER_TYPE_BUY=0; ORDER_TYPE_SELL=1; ORDER_FILLING_FOK=0; ORDER_FILLING_IOC=1; ORDER_TIME_GTC=0; TRADE_ACTION_DEAL=1
     TRADE_RETCODE_DONE=10009; TRADE_RETCODE_DONE_PARTIAL=10010; TRADE_RETCODE_PLACED=10008
-    TIMEFRAME_M15=15; TIMEFRAME_H1=16385; TIMEFRAME_H4=16388; TIMEFRAME_D1=16408
+    TIMEFRAME_M15=15; TIMEFRAME_M30=30; TIMEFRAME_H1=16385; TIMEFRAME_H4=16388; TIMEFRAME_D1=16408
     def __init__(self):
         self.terminal=NS(connected=True,trade_allowed=True,tradeapi_disabled=False,path='/demo/terminal')
         self.account=NS(login=123456,server='DemoBroker',currency='USD',trade_mode=0,trade_allowed=True,trade_expert=True,equity=10000.0,margin_free=10000.0)
@@ -39,6 +39,7 @@ class FakeMT5:
         self.sent.append(r)
         if self.send_exception: raise self.send_exception
         return self.result
+    periods={15:900,30:1800,16385:3600,16388:14400,16408:86400}
     def copy_rates_from_pos(self,s,tf,pos,count):
         self.rates_calls.append((s,tf,pos,count))
         if tf in self.missing_frames: return None

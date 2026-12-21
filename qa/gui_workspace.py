@@ -143,7 +143,7 @@ class WorkUI(unittest.TestCase):
                 self.assertIn(mid,copied.call_args.args[0])
                 self.assertNotIn('123456',copied.call_args.args[0])
         poll()
-        self.assertIn('配對剩餘',p.session_text.get())
+        self.assertIn('已配對',p.session_text.get())
         for r in ROLES:
             call('brief',r,mid)
             call('vote',r,mid,'SELL','fact '+r,'too volatile','cost')
@@ -163,7 +163,7 @@ class WorkUI(unittest.TestCase):
         if scenario=='switch':
             self.api.account.trade_mode=2
             p.next_health=0
-        if scenario=='expiry': g.quick.deadline=0
+        if scenario=='expiry': g.ballot.until=0
         if scenario=='stale': self.api.tick.ask+=500
         poll()
         poll()
@@ -209,6 +209,12 @@ class WorkUI(unittest.TestCase):
         p.w.after_cancel(p.timer)
         p.poll()
         self.assertIn('too volatile',p.dissent.get())
+        p.chart_button.invoke()
+        canvas=p.charts.winfo_children()[0]
+        self.assertEqual(len(canvas.find_withtag('body')),105)
+        self.assertEqual(len(canvas.find_withtag('wick')),105)
+        self.assertIs(p.chart_base,g.ballot.base)
+        p.charts.destroy()
         self.assertIn('本人指示單',p.dissent.get())
         self.assertFalse(self.api.sent)
         self.assertIsNone(p.desk.api.enabled_symbol)

@@ -37,10 +37,12 @@ class Multi(unittest.TestCase):
             return NS(time=now,time_msc=now*1000,bid=i.price,ask=round(i.price+self.spread*i.point,7))
         a.symbol_info_tick=tick
         def bars(s,tf,pos,n):
-            self.assertEqual((tf,pos,n),(15,1,21))
+            self.assertEqual((pos,n),(1,21))
+            a.rates_calls.append((s,tf,pos,n))
+            step=a.periods[tf]
             i=self.symbols[s]
-            ts=tick(s).time//900*900
-            return [dict(time=ts-(n-j)*900,high=i.price+80*i.point,low=i.price-80*i.point,close=i.price) for j in range(n)]
+            ts=tick(s).time//step*step
+            return [dict(time=ts-(n-j)*step,open=i.price,high=i.price+80*i.point,low=i.price-80*i.point,close=i.price) for j in range(n)]
         a.copy_rates_from_pos=bars
         self.connect()
 
@@ -90,6 +92,87 @@ class Multi(unittest.TestCase):
         self.assertRaises(TradeError,self.g.open_local,'買黃金')
         self.assertIsNone(self.g.local_order)
         self.assertIn('XAUUSD.m',self.g.open_local('買 =XAUUSD.m'))
+
+    def test_trend_position_pattern_and_conflict(self):
+        from timeframes import read_frames
+        from trade_core import utc_now
+        original=self.api.copy_rates_from_pos
+        def trending(s,tf,pos,count):
+            rows=original(s,tf,pos,count)
+            for j,r in enumerate(rows):
+                price=2400+j*(-1 if tf==30 else 1)
+                r.update(open=price,high=price+.5,low=price-.5,close=price+.1)
+            return rows
+        self.api.copy_rates_from_pos=trending
+        data=read_frames(self.api,'XAUUSD',utc_now())
+        self.assertEqual(data['context'],dict(long_D1_H4='UP',short_H1='UP',entry_M30_M15='CONFLICT',aligned=False))
+        self.assertEqual(data['frames']['M30']['pattern'],'BREAK_DOWN')
+        self.assertEqual(data['frames']['H1']['resistance20'],2419.5)
+        self.assertGreater(data['frames']['H1']['close_position_pct'],100)
+        self.assertEqual(data['frames']['D1']['pattern'],'BREAK_UP')
+        self.assertFalse(self.api.sent)
+
+    def test_stale_or_invalid_chart_rejected(self):
+        from timeframes import describe
+        from trade_core import utc_now
+        rows=self.api.copy_rates_from_pos('XAUUSD',16385,1,21)
+        for r in rows: r['time']-=3*3600
+        self.assertRaises(TradeError,describe,rows,'H1',utc_now())
+        rows=self.api.copy_rates_from_pos('XAUUSD',30,1,21)
+        rows[-1]['open']=float('nan')
+        self.assertRaises(TradeError,describe,rows,'M30',utc_now())
+
+    def test_five_frames_same_seats(self):
+        self.api.chart_timeframe=5
+        data=self.cmd('plan','黃金')
+        mid=data['meeting']
+        self.assertEqual([tf for _,tf,_,_ in self.api.rates_calls],[16408,16388,16385,30,15])
+        self.assertEqual(list(data['frames']),['D1','H4','H1','M30','M15'])
+        for r in ROLES:
+            x=self.cmd('brief',r,mid)
+            self.assertEqual(x['frames'],data['frames'])
+            self.assertEqual(x['context'],data['context'])
+            self.assertFalse(x['context']['aligned'])
+        self.assertFalse(self.api.sent)
+
+    def test_long_session_not_long_order(self):
+        from unittest.mock import patch
+        self.connect(False)
+        with patch('time.monotonic',return_value=time.monotonic()+2*86400):
+            self.q.check()
+            self.assertIn('frames',self.cmd('plan','EURUSD'))
+        self.g.ballot.until=0
+        self.assertRaises(TradeError,self.cmd,'tally',self.g.ballot.meeting)
+        self.assertFalse(self.api.sent)
+
+    def test_broken_higher_frame_blocks_new_order(self):
+        original=self.api.copy_rates_from_pos
+        for tf in [30,16385,16388,16408]:
+            self.connect(False)
+            self.api.copy_rates_from_pos=lambda s,k,pos,n:None if k==tf else original(s,k,pos,n)
+            self.assertRaises(TradeError,self.g.open_local,'幫我買黃金')
+            self.assertFalse(self.g.local_order or self.q.pending or self.api.sent)
+
+    def test_h4_change_after_votes(self):
+        mid,i=self.moving()
+        self.frozen[16388][0]['open']+=.1
+        self.assertRaises(TradeError,self.cmd,'tally',mid)
+        self.assertFalse(self.api.sent)
+
+    def test_m30_change_after_preview(self):
+        mid,i=self.moving()
+        self.cmd('tally',mid)
+        self.cmd('prepare',mid,'BUY','DEMO')
+        self.frozen[30][0]['open']+=.1
+        self.assertRaises(TradeError,self.q.approve_here,self.q.pending[0])
+        self.assertFalse(self.api.sent)
+
+    def test_replay_five_frames(self):
+        self.age=148517
+        x=self.cmd('replay-buy','黃金')
+        self.assertEqual(x['bar_clock'],'MT5')
+        self.assertEqual(len(x['frames']),5)
+        self.assertFalse(self.api.sent)
 
     def test_change_without_repair(self):
         for asset,symbol in [('BTC','BITCOIN'),('EUR/USD','EURUSD.m'),('黃金','XAUUSD'),('US30.cash','US30.cash')]:
@@ -167,8 +250,8 @@ class Multi(unittest.TestCase):
     def moving(self,action='buy',vote='WAIT'):
         self.connect(False)
         s='XAUUSD'
-        rows=self.api.copy_rates_from_pos(s,15,1,21)
-        self.api.copy_rates_from_pos=lambda *args:rows
+        self.frozen={tf:self.api.copy_rates_from_pos(s,tf,1,21) for tf in self.api.periods}
+        self.api.copy_rates_from_pos=lambda s=None,tf=15,*args:self.frozen[tf]
         mid=self.cmd(action,s)['meeting']
         for r in ROLES:
             self.cmd('brief',r,mid)

@@ -36,8 +36,9 @@ class DemoOrders(unittest.TestCase):
             return NS(time=ms//1000,time_msc=ms,bid=47099.,ask=47100.)
         a.symbol_info_tick=tick
         def bars(s,tf,pos,n):
-            end=int(time.time())//900*900+self.offset
-            return [dict(time=end-(n-j)*900,high=47120.,low=47080.,close=47100.) for j in range(n)]
+            step=a.periods[tf]
+            end=(int(time.time())+self.offset)//step*step
+            return [dict(time=end-(n-j)*step,open=47100.,high=47120.,low=47080.,close=47100.) for j in range(n)]
         a.copy_rates_from_pos=bars
         self.d=NS(api=self.proxy,get_limits=lambda:self.s.limits,journal=self.j,
                   conn_path=str(Path(self.b.path)/'terminal64.exe'))

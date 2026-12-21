@@ -52,7 +52,6 @@ class Session:
         self.id=secrets.token_urlsafe(24); self.token=secrets.token_urlsafe(32)
         self.local=origin==LOCAL
         self.password=f'{secrets.randbelow(100000000):08d}' if self.local else secrets.token_urlsafe(16)
-        self.deadline=time.monotonic()+8*3600
         self.items={}; self.bad=0; self.enabled=False
         self.check_account()
         info=api.symbol_info(self.symbol)
@@ -60,7 +59,7 @@ class Session:
     def stop(self):
         self.closed.set()
     def guard(self):
-        require(self.enabled and not self.closed.is_set() and time.monotonic()<self.deadline,'Session offline or expired')
+        require(self.enabled and not self.closed.is_set(),'Session offline')
     def check_account(self):
         try: connected_account(self.api,binding=self.b)
         except Exception:
@@ -227,7 +226,7 @@ class Session:
                          'This link is invalid, expired or already used':'連結無效、過期或已使用。',
                          'Review expired or invalid':'預覽已過期，請重新核對。',
                          'Review required':'請重新核對工單。',
-                         'Session offline or expired':'配對已停止或到期。',
+                         'Session offline':'配對已停止。',
                          'Estimated risk or margin increased; preview again':'估算風險或保證金上升，本次未送單。請先查回執及最新報價。'}.get(msg,msg)
                 if 'order_check' in msg: msg='MT5 order_check refused'
             result=page(self.mode,'未能完成',f'<p>{esc(msg)}</p><p>請核對 MT5 紀錄，切勿重送。</p>') if e.get('PATH_INFO','').startswith('/review/') else {'error':msg}

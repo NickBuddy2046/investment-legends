@@ -7,7 +7,8 @@ import time
 import uuid
 import review_log
 from demo_feed import matches_profile, adapt
-from council_plan import structure, calculate
+from council_plan import calculate
+from timeframes import read_frames
 from trade_core import (SCHEMA, require, valid_symbol, broker_num,
                         connected_account, preview, send_approved, tick_data, utc_now, stamp)
 from datetime import timedelta
@@ -96,7 +97,6 @@ class Quick:
         self.signature=contract(selected)
         self.symbol=selected.name
         self.limits=replace(limits,symbol=self.symbol).check()
-        self.deadline=time.monotonic()+8*3600
         self.closed=False
         self.ballot=None
         self.log_failed=False
@@ -121,7 +121,7 @@ class Quick:
         self.scans.clear()
 
     def check(self):
-        require(not self.closed and time.monotonic()<self.deadline,'已停止或過期，請重新啟用')
+        require(not self.closed,'已停止，請重新啟用')
         try:
             connected_account(self.api,binding=self.b)
         except Exception:
@@ -148,7 +148,7 @@ class Quick:
     def market(self,side=None):
         i=self.verify(side)
         require(i.visible,'請先在 MT5 市場報價顯示已選代號')
-        bars=structure(self.api,self.symbol,utc_now())
+        bars=read_frames(self.api,self.symbol,utc_now())
         bid,ask,tick=tick_data(self.api.symbol_info_tick(self.symbol),utc_now())
         require(getattr(self,'research',False) or ask-bid<=self.limits.max_spread_price+1e-10,'點差超限，暫停預覽')
         self.check()
@@ -156,7 +156,7 @@ class Quick:
                     tick_size=i.trade_tick_size,contract_size=i.trade_contract_size,
                     profit_currency=i.currency_profit,minimum=i.volume_min,step=i.volume_step,
                     sides=[s for s,k in [('BUY',self.api.SYMBOL_TRADE_MODE_LONGONLY),('SELL',self.api.SYMBOL_TRADE_MODE_SHORTONLY)]
-                           if i.trade_mode in (self.api.SYMBOL_TRADE_MODE_FULL,k)],m15=bars)
+                           if i.trade_mode in (self.api.SYMBOL_TRADE_MODE_FULL,k)],**bars)
 
     def scan(self,asset):
         require(canonical(asset) in (self.asset,self.symbol.upper()),'標的未獲本機授權，請重新掃描及配對')
@@ -168,7 +168,7 @@ class Quick:
         return dict(data,scan_id=key)
 
     def compare(self,old,current):
-        require(old['m15']==current['m15'],'已換線或歷史數據有變，請重新分析')
+        require(old['m15']==current['m15'] and old['frames']==current['frames'],'已換線或歷史數據有變，請重新分析')
         require(all(abs(old[k]-current[k])<=self.limits.max_drift_price+1e-10 for k in ('bid','ask')),
                 '價格偏離上限，請重新掃描和分析')
 
@@ -192,7 +192,7 @@ class Quick:
         self.check()
         self.scans.clear()
         self.review_base=deepcopy(expected or current)
-        self.compare(self.review_base,dict(bid=view.bid,ask=view.ask,m15=structure(self.api,self.symbol,utc_now())))
+        self.compare(self.review_base,dict(bid=view.bid,ask=view.ask,**read_frames(self.api,self.symbol,utc_now())))
         self.check()
         expiry=time.monotonic()+max(0,60-(utc_now()-now).total_seconds())
         if self.ballot:
@@ -248,9 +248,9 @@ class Quick:
             direction=self.api.SYMBOL_TRADE_MODE_LONGONLY if side=='BUY' else self.api.SYMBOL_TRADE_MODE_SHORTONLY
             require(i.visible and not i.custom and i.trade_mode in (self.api.SYMBOL_TRADE_MODE_FULL,direction)
                     and int(i.order_mode)&49==49,'交易方向或合約權限已變更')
-            bars=structure(self.api,self.symbol,utc_now())
+            bars=read_frames(self.api,self.symbol,utc_now())
             bid,ask,_=tick_data(self.api.symbol_info_tick(self.symbol),utc_now())
-            self.compare(self.review_base,dict(m15=bars,bid=bid,ask=ask))
+            self.compare(self.review_base,dict(bid=bid,ask=ask,**bars))
             require(ask-bid<=self.limits.max_spread_price+1e-10,'點差超限')
             require(ask<=view.price+1e-10 if side=='BUY' else bid>=view.price-1e-10,'Quote/risk changed; preview again')
             self.check()

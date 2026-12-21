@@ -1,10 +1,11 @@
 """Narrow, session-local adapter for the measured Alpari Demo crypto CFD.
-Only tick and M15 timestamps are translated. No PC clock or ticket changes.
+Only tick and supported bar timestamps are translated. No PC clock or ticket changes.
 """
 from types import SimpleNamespace
 import time
 from trade_core import connected_account, require, tick_data, utc_now
 from council_plan import structure
+from timeframes import PERIODS
 
 SYMBOL='BITCOIN'
 SERVER='Alpari-MT5-Demo'
@@ -98,12 +99,16 @@ class DemoFeed:
         return result
 
     def copy_rates_from_pos(self,symbol,tf,pos,count):
-        require(symbol==self.instrument and tf==self.base.TIMEFRAME_M15 and pos==1 and count==21,'M15 only')
+        frame=next((k for k in PERIODS if getattr(self.base,'TIMEFRAME_'+k,None)==tf),None)
+        require(symbol==self.instrument and frame and pos==1 and count==21,'Unsupported bar request')
         self.check()
         rows=self.base.copy_rates_from_pos(symbol,tf,pos,count)
-        require(rows is not None and len(rows)==count,'M15 history unavailable')
-        bars=[dict(time=int(r['time'])-self.offset,high=r['high'],low=r['low'],close=r['close']) for r in rows]
-        require(all(r['time']%900==0 for r in bars),'Q05 misaligned bars')
+        require(rows is not None and len(rows)==count,frame+' history unavailable')
+        try:
+            bars=[dict(time=int(r['time'])-self.offset,open=r['open'],high=r['high'],low=r['low'],close=r['close']) for r in rows]
+        except (KeyError,IndexError,TypeError,ValueError,OverflowError):
+            require(False,frame+' incomplete OHLC')
+        require(all((r['time']+self.offset)%min(3600,PERIODS[frame])==0 for r in bars),'Q05 misaligned bars')
         return bars
 
     def order_send(self,request):

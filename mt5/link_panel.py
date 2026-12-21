@@ -34,7 +34,7 @@ class Panel:
         w.protocol('WM_DELETE_WINDOW',self.close)
         f=ttk.Frame(w,padding=16); f.pack(fill='both',expand=True)
         ttk.Label(f,text='AI 工單  /  本人確認  /  MT5 市價開倉',font=('Segoe UI',15,'bold')).pack(anchor='w')
-        ttk.Label(f,text='先核對主畫面上的商品及風控。啟動後鎖定帳戶、終端、商品及風控，最長 8 小時。關閉視窗會停止接單，已送出的交易不會撤回。',wraplength=690).pack(anchor='w',pady=7)
+        ttk.Label(f,text='先核對主畫面上的商品及風控。啟動後鎖定帳戶、終端、商品及風控，不會定時失效。關閉視窗會停止接單，已送出的交易不會撤回。',wraplength=690).pack(anchor='w',pady=7)
         self.live=tk.BooleanVar(value=False)
         self.real=ttk.Checkbutton(f,text='另行啟用 LIVE 真倉（涉及真實資金，每次配對須重新啟用）',variable=self.live)
         self.real.pack(anchor='w')
@@ -169,12 +169,12 @@ class Panel:
                 state=last.state if last else '等待工單'
                 self.cancel.configure(state='normal' if state=='PENDING' else 'disabled')
                 self.review.configure(state='normal' if s.local and state=='PENDING' else 'disabled')
-                self.status.set(f'{s.mode} 已啟動 · {s.b.account.login} · {s.symbol} · {state} · 剩餘 {max(0,int(s.deadline-time.monotonic()))} 秒')
+                self.status.set(f'{s.mode} 已啟動 · {s.b.account.login} · {s.symbol} · {state} · 關閉視窗即停止接單')
             except Exception:
                 s.stop()
             finally: s.lock.release()
         if s and s.closed.is_set():
-            self.shutdown(); messagebox.showwarning('已停止接單','連線中斷、帳戶變更、驗證失敗或配對到期。請先核對 MT5。',parent=self.w); self.close(); return
+            self.shutdown(); messagebox.showwarning('已停止接單','連線中斷、帳戶變更、驗證失敗或已停止配對。請先核對 MT5。',parent=self.w); self.close(); return
         self.timer=self.w.after(1000,self.poll)
     def shutdown(self):
         s=self.session

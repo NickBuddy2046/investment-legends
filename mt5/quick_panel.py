@@ -23,6 +23,7 @@ class QuickPanel:
         self.room_epoch=-1
         self.shown_example=None
         self.local_room=False
+        self.charts=None
         self.automatic=False
         self.session_text=tk.StringVar()
         self.order_text=tk.StringVar()
@@ -52,7 +53,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.3')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.4')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -148,6 +149,8 @@ class QuickPanel:
         tools=ttk.Frame(f)
         tools.pack(fill='x')
         ttk.Button(tools,text='連線檢查',command=self.health).pack(side='left')
+        self.chart_button=ttk.Button(tools,text='勢位態圖',command=self.chart_review,state='disabled')
+        self.chart_button.pack(side='left',padx=3)
         ttk.Button(tools,text='私人覆盤',command=self.history).pack(side='left',padx=4)
         self.seat_status=tk.StringVar(value='核票須啟用 MCP。研究文字及預覽只存本機。')
         ttk.Label(tools,textvariable=self.seat_status,foreground='#086952').pack(side='left')
@@ -201,6 +204,17 @@ class QuickPanel:
 
     def health(self):
         messagebox.showinfo('連線檢查',readiness.session(self.gateway),parent=self.w)
+
+    def chart_review(self):
+        from frame_view import show_frames
+        g=self.gateway
+        if not g or self.lost: return
+        with g.lock:
+            data=g.ballot.base if g.ballot else g.quick.review_base if g.quick.pending else None
+            if not data or not data.get('frames') or g.quick.closed: return
+            if self.charts and self.charts.winfo_exists(): self.charts.destroy()
+            self.charts=show_frames(self.w,data)
+            self.chart_base=data
 
     def history(self):
         try:
@@ -328,7 +342,7 @@ class QuickPanel:
             if room:
                 from room import Room
                 from market_room import MarketQuick
-                notice+='\n授權同一 Windows 使用者下的本機程式按每輪指定標的查匿名行情、投票及要求預覽。\n僅在可信電腦使用，六個角色共用 Windows 身份。'
+                notice+='\n授權同一 Windows 使用者下的本機程式查指定商品五週期匿名行情、投票及要求預覽。\n僅在可信電腦使用，六個角色共用 Windows 身份。'
             strict=room or (self.plugin.get() and self.strict.get())
             if automatic:
                 notice+='\n自動確認只適用於你在本機輸入並授權的單次買賣指示。\n四席即使全部反對，通過風控後仍會直接送單，不再詢問。\n一般聊天只會分析或預覽。按「取消預覽」可撤回尚未執行的指示。'
@@ -337,7 +351,7 @@ class QuickPanel:
             notice+='\n最近 200 項研究文字與預覽保存在本機。請勿填寫私隱。'
             if readonly:
                 if not messagebox.askokcancel('OpenBot 交易室 · 只試算',
-                    f'多標的  ·  按每次提問選合約，可加入市場報價，只分享匿名行情及合約規格。\n只試算，無送單功能。限同機可信任程式。\n指定方向演練不代表研究共識。',parent=self.w): return
+                    f'多標的  ·  按每次提問選合約，可加入市場報價，只分享五週期匿名行情及合約規格。\n只試算，無送單功能。限同機可信任程式。\n指定方向演練不代表研究共識。',parent=self.w): return
                 answer=label
             elif self.classroom:
                 require(b.mode=='DEMO' and not self.live.get(),'教學模式只接受 Demo')
@@ -349,10 +363,10 @@ class QuickPanel:
                     scope='只限本機指示的合約及方向。點差與偏離另限 50 points。'
                 expected='AUTO '+label if automatic else label
                 action='自動確認已授權指示，不會再等你按確認。' if automatic else '每次本人按確認才送單。'
-                answer=simpledialog.askstring(('自動確認' if automatic else '本人啟用')+' · 配對最長 8 小時',
+                answer=simpledialog.askstring(('自動確認' if automatic else '本人啟用')+' · 本次連線',
                 f'{notice}\n{label} · {b.account.server} · {b.account.currency}\n{scope}\n'
                 f'手數上限 {limits.max_volume} · 風險上限 {limits.risk_pct}%\n點差上限 {limits.max_spread_price} · 偏離上限 {limits.max_drift_price}\n'
-                f'會將所選合約加入市場報價。{action}\n8 小時後停止新單，不會平倉。\n同意請輸入 {expected}',parent=self.w)
+                f'會將所選合約加入市場報價。{action}\n配對不設時限。關閉視窗或斷線會停止新單，不會平倉。\n同意請輸入 {expected}',parent=self.w)
                 if answer is not None and automatic:
                     require(answer==expected,'請本人核對帳戶及啟用')
                     answer=label
@@ -508,6 +522,8 @@ class QuickPanel:
             except Exception:
                 self.lost=True
                 self.session_text.set('配對已停止')
+                if self.charts and self.charts.winfo_exists(): self.charts.destroy()
+                self.chart_button.configure(state='disabled')
                 self.desk.api.lock()
                 if g:
                     g.enabled=False
@@ -524,6 +540,10 @@ class QuickPanel:
             try:
                 q=g.quick
                 ballot=g.ballot
+                chart=ballot.base if ballot else q.review_base if q.pending else None
+                self.chart_button.configure(state='normal' if chart and 'frames' in chart and not q.closed else 'disabled')
+                if self.charts and self.charts.winfo_exists() and (self.chart_base is not chart or q.closed):
+                    self.charts.destroy()
                 if self.local_room and self.room_epoch!=q.epoch:
                     self.room_epoch=q.epoch
                     self.shown_example=None
@@ -532,7 +552,7 @@ class QuickPanel:
                     if self.readonly: self.send.configure(text='只試算 · 禁止送單')
                     if q.symbol:
                         self.status.set(q.symbol+'  /  '+('歷史回放 · 禁止送單' if q.historical else '只試算 · 禁止送單' if self.readonly else '須本人最後確認'))
-                        self.detail.set(f'{q.symbol}   ·   合約大小 {q.signature[4]:g}    最小 {q.signature[6]:g} 手    步進 {q.signature[7]:g}\n本輪核票中，等待首席投資官彙總。')
+                        self.detail.set(f'{q.symbol}   ·   合約大小 {q.signature[4]:g}    最小 {q.signature[6]:g} 手    步進 {q.signature[7]:g}\n五週期核票中，可按「勢位態圖」對照本輪 K 線。')
                         if g.local_order:
                             self.status.set(f'已複製 {q.b.mode} {g.local_order.side} {q.symbol} · 請貼給 @首席投資官，勿重送。')
                             self.detail.set('本單將自動確認，四票反對仍可執行。\n收齊四票及通過風控後送出一次。\n送出前可按「取消預覽」撤回。')
@@ -565,10 +585,9 @@ class QuickPanel:
                     self.code=g.problem
                     self.status.set(explain(g.problem))
                     g.problem=None
-                remaining=max(0,int(q.deadline-time.monotonic()))
                 if self.workspace:
                     kind='只試算' if self.readonly else '自動確認 · 限本機單次授權' if self.automatic else '逐單本人確認'
-                    self.session_text.set(f'{kind} ｜ 配對剩餘 {remaining//3600:02d}:{remaining//60%60:02d}:{remaining%60:02d} ｜ 到期停止新單，持倉不變')
+                    self.session_text.set(f'{kind} ｜ 已配對 · 關閉或斷線即停止新單')
                 if self.automatic:
                     if g.local_order and (q.closed or time.monotonic()>=g.local_order.until
                                            or (g.consumed and not q.pending)):
@@ -578,11 +597,11 @@ class QuickPanel:
                         self.clear()
                         self.detail.set('本輪已停止，未送單。請核對狀態。')
                     self.order_button.configure(state='disabled' if q.closed or g.local_order or q.pending else 'normal')
-                if q.closed or time.monotonic()>=q.deadline:
+                if q.closed:
                     q.stop()
                     self.code='P02'
                     self.clear()
-                    self.session_text.set('配對已停止 · 不會自動續期或平倉')
+                    self.session_text.set('配對已停止 · 不會平倉')
                     self.status.set('請結束配對，重新核對帳戶後啟用。')
                     self.detail.set('已停止或帳戶有變，請結束配對並重新掃描。')
                 elif self.automatic and g.local_order and q.pending:
@@ -590,7 +609,7 @@ class QuickPanel:
                     self.submit_locked(g.local_order)
                 elif q.pending:
                     if q.pending[0] is not self.view: self.show()
-                    left=min(q.pending[2],q.deadline)-time.monotonic()
+                    left=q.pending[2]-time.monotonic()
                     self.clock.set(f'預覽剩餘 {max(0,int(left))} 秒' if left>0 else '已過期，請重算或取消。')
                     if not self.classroom and not self.readonly: self.send.configure(state='normal' if left>0 and time.monotonic()>=self.ready else 'disabled')
             finally: g.lock.release()

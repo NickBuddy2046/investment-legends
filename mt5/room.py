@@ -101,7 +101,7 @@ class Room(Gateway):
         if self.demo_direct():
             # Fresh price for a market instruction, never new evidence for the votes.
             require(current['symbol']==b.base['symbol']==q.symbol,'Contract changed')
-            require(current['m15']==b.base['m15'],'M15 已換線或歷史數據有變，請重新分析')
+            require(current['m15']==b.base['m15'] and current['frames']==b.base['frames'],'多週期已換線或歷史數據有變，請重新分析')
             require(self.ready_side in current['sides'],'交易方向或合約權限已變更')
         else:
             q.compare(b.base,current)
@@ -169,6 +169,7 @@ class Room(Gateway):
                     require(q.classroom and q.b.mode=='DEMO','Read-only only')
                     current=q.market()
                     b.check(mid)
+                    require(current['frames']==b.base['frames'],'已換線或歷史數據有變，請重新分析')
                     if replay: require(b.base==current,'Historical replay changed')
                     b.final_id='example'
                     result=dict(current,status='HISTORICAL_REPLAY_ONLY' if replay else 'EXAMPLE_ONLY',votes={r:v['stance'] for r,v in b.votes.items()})
@@ -240,7 +241,9 @@ class Room(Gateway):
         for attempt in range(3):
             try:
                 b.check(mid)
-                b.base=deepcopy(q.market(self.ready_side))
+                sample=q.market(self.ready_side)
+                require(sample['frames']==b.base['frames'],'已換線或歷史數據有變，請重新分析')
+                b.base=deepcopy(sample)
                 b.allowed=self.ready_side
                 q.build(self.ready_side,dict(method='swing',risk_share=.5,rr=2),deepcopy(b.base))
                 return dict(status='EXAMPLE_ONLY',side=self.ready_side,symbol=q.symbol,submitted=False)

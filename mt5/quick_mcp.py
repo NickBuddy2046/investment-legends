@@ -44,7 +44,7 @@ def tool(name,description,props,read):
                 annotations=dict(readOnlyHint=read,destructiveHint=False,openWorldHint=False))
 
 
-TOOLS=[tool('legends_scan','Check the locally authorized broker symbol and current M15 market. No order.',
+TOOLS=[tool('legends_scan','Check the locally authorized broker symbol and closed D1 H4 H1 M30 M15 bars. No order.',
             dict(asset=dict(type='string',minLength=1,maxLength=40)),True),
        tool('legends_preview','Display a local Windows proposal for human review. No approval or order. Use only on request.',
             dict(mode=dict(type='string',enum=['DEMO','LIVE']),scan_id=dict(type='string',minLength=24,maxLength=24),symbol=dict(type='string',minLength=1,maxLength=40),
@@ -159,11 +159,11 @@ class Gateway:
                 msg='Check the local preview, symbol authorization and limits.'
                 if isinstance(e,TradeError):
                     for marker,hint in (('Stale or future tick','Stale MT5 tick. Check market hours and the terminal clock.'),
-                                        ('M15','Missing or expired closed M15 bars.'),
+                                        *((f+' ',f+' closed bars missing, invalid or stale. Check MT5 history.') for f in ('D1','H4','H1','M30','M15')),
                                         ('點差','Spread above limit.'),('未獲本機授權','Asset is not locally selected.'),
                                         ('已有待核對','An existing preview needs local review.'),
                                         ('Minimum lot','Minimum lot above the configured budget or cap.'),
-                                        ('換線','New M15 bar. Analysis expired.')):
+                                        ('換線','Bar changed. Analysis expired.')):
                         if marker in str(e):
                             msg=hint
                             break

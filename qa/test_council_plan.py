@@ -24,9 +24,9 @@ class CouncilTests(unittest.TestCase):
         a.order_calc_profit=lambda k,s,v,entry,sl:v*(sl-entry)*(1 if k==0 else -1)
         a.order_calc_margin=lambda k,s,v,entry:1000*v
         a.account.trade_mode=0 if mode=='DEMO' else 2
-        end=int(time.time())//900*900
+        end=int(time.time())
         a.copy_rates_from_pos=lambda s,tf,pos,count:[
-            dict(time=end-(count-i)*900,high=47120.,low=47080.,close=47100.) for i in range(count)]
+            dict(time=end//a.periods[tf]*a.periods[tf]-(count-i)*a.periods[tf],open=47100.,high=47120.,low=47080.,close=47100.) for i in range(count)]
         self.s=Session(a,bind(a,mode),Limits(symbol='BITCOIN',max_volume=1.,max_spread_price=2.,max_drift_price=2.),
                        self.j,LOCAL,mode+' 123456',council=enabled)
         self.s.enabled=True

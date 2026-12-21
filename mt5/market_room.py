@@ -4,7 +4,8 @@ from datetime import datetime,timezone
 from decimal import Decimal
 import re
 import time
-from council_plan import lots, snap, summarize
+from council_plan import lots, snap
+from timeframes import read_frames
 from demo_feed import SERVER, DemoFeed, matches_profile
 from quick_trade import Quick, canonical, eligible, contract, group
 from trade_core import require, connected_account, valid_symbol, broker_num
@@ -70,7 +71,6 @@ class MarketQuick(Quick):
         self.source=self.api=api
         self.b,self.journal,self.classroom=binding,journal,readonly
         self.limit_template=(replace(limits,max_volume=min(.01,limits.max_volume)) if readonly else limits).check()
-        self.deadline=time.monotonic()+8*3600
         self.closed=self.log_failed=False
         self.scans={}
         self.pending=self.ballot=None
@@ -154,14 +154,12 @@ class MarketQuick(Quick):
         require(0<=ask-bid<=self.limits.max_spread_price+1e-10,'點差超限')
         # Preserve the unadjusted MT5 timestamps. No live clock is changed.
         when=datetime.fromtimestamp(tick.time,timezone.utc)
-        bars=self.api.copy_rates_from_pos(i.name,self.api.TIMEFRAME_M15,1,21)
-        data=summarize(bars,when)
-        data['bar_open_mt5']=data.pop('bar_open_utc').rstrip('Z')
+        data=read_frames(self.api,i.name,when,replay=True)
         self.check()
         return dict(symbol=i.name,asset=i.name,source='HISTORICAL_REPLAY_ONLY',bid=bid,ask=ask,
                     tick_mt5=when.strftime('%Y-%m-%d %H:%M:%S'),tick_size=i.trade_tick_size,
                     contract_size=i.trade_contract_size,profit_currency=i.currency_profit,
-                    minimum=i.volume_min,step=i.volume_step,m15=data,
+                    minimum=i.volume_min,step=i.volume_step,**data,
                     sides=[k for k,v in [('BUY',self.api.SYMBOL_TRADE_MODE_LONGONLY),
                                          ('SELL',self.api.SYMBOL_TRADE_MODE_SHORTONLY)]
                            if i.trade_mode in (self.api.SYMBOL_TRADE_MODE_FULL,v)])
