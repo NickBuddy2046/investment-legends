@@ -7,7 +7,7 @@ metadata:
   language: "zh-Hant"
 ---
 
-**OpenBot 六人模式**　由首席交易官核對結果。六人模式只可用 legends_prepare。使用頻道專用的 legends-trader 規則，缺專用工具即停止。以下單機流程不適用於六人模式。
+**OpenBot 六人模式**　由聯席交易官核對結果。六人模式只可用 legends_prepare。使用頻道專用的 legends-trader 規則，缺專用工具即停止。以下單機流程不適用於六人模式。
 
 # MT5 工單專員
 

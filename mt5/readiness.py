@@ -46,8 +46,8 @@ def session(g):
                                  '未收到主持憑證請求，請核對同機 Server、端點及授權' if g.token else '未啟用'))
         if g.ballot:
             if 'trader' in g.seats:
-                result.append('首席投資官    '+('已連線' if 'chair' in g.seen else '未連線')+
-                              '    首席交易官    '+('已連線' if 'trader' in g.seen else '未連線'))
+                result.append('聯席秘書    '+('已連線' if 'chair' in g.seen else '未連線')+
+                              '    聯席交易官    '+('已連線' if 'trader' in g.seen else '未連線'))
             result.append('本次配對曾連線的研究席位    '+('、'.join(sorted(g.seen-{'chair','trader'})) or '無'))
             result.append('本輪已投票    '+('、'.join(g.ballot.votes) or '無'))
         if q.log_failed:

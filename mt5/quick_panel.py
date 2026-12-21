@@ -53,7 +53,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.6.3')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.6.4')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -303,7 +303,7 @@ class QuickPanel:
             self.binding=b
             if self.workspace and not self.asset.get().strip():
                 self.status.set('已連接 MT5。請選擇交易室模式，毋須預選商品。')
-                self.detail.set('在交易室向首席投資官提問。支援納指、道指、恒指、原油及外匯。多個合約先揀代號。')
+                self.detail.set('在交易室向聯席秘書提問。支援納指、道指、恒指、原油及外匯。多個合約先揀代號。')
                 return
             from instrument_names import parse_alias, CURRENCIES
             query=self.asset.get().strip()
@@ -375,7 +375,7 @@ class QuickPanel:
             elif automatic:
                 notice+='\n自動確認只適用於你在本機輸入並授權的單次買賣指示。\n四席即使全部反對，通過風控後仍會直接送單，不再詢問。\n一般聊天只會分析或預覽。按「取消預覽」可撤回尚未執行的指示。'
             else:
-                notice+='\n六人協作，分析單須四席同向。明確指定方向可另作本人指示單，顯示分歧。每張單均須本人確認。' if room else '\n六人協作，四席同向後只准首席交易官請求預覽。手動預覽停用。' if strict else '\n未啟用四席核票。'
+                notice+='\n六人協作，分析單須四席同向。明確指定方向可另作本人指示單，顯示分歧。每張單均須本人確認。' if room else '\n六人協作，四席同向後只准聯席交易官請求預覽。手動預覽停用。' if strict else '\n未啟用四席核票。'
             if automatic:
                 notice+='\n自動單會向交易室兩位主管回報狀態、實際成交價及手數、要求的止損止盈。'
             notice+='\n最近 200 項研究文字與預覽保存在本機。請勿填寫私隱。'
@@ -459,10 +459,10 @@ class QuickPanel:
                 self.status.set('多標的   /   OpenBot 交易室已連接 · '+('只試算，無送單功能' if readonly else '須本人最後確認'))
                 self.detail.set('等待提問   ·   每輪重新掃描券商合約，毋須重新連線。')
                 if chat:
-                    self.status.set('已連接首席投資官 · 直接喺 OpenBot 交易室講一句就得。')
+                    self.status.set('已連接聯席秘書 · 直接喺 OpenBot 交易室講一句就得。')
                     self.detail.set('「今日納指行情如何？」只分析。多個合約請按提示選擇。\n「幫我買黃金」收齊四票、風控通過就自動落單。\n「幫我買張 EURUSD 0.01手」只按指定手數，一筆最多 0.01 手。')
                 elif automatic:
-                    self.status.set('自動確認 · 請在上方輸入明確買賣指示，再把委派貼給首席投資官。')
+                    self.status.set('自動確認 · 請在上方輸入明確買賣指示，再把委派貼給聯席秘書。')
                     self.detail.set('只限本機授權的單次指示。四席反對仍可送單。\n聊天提問不會自動執行。只用可信任的私人頻道。')
                 return
             self.detail.set('已啟用，等待預覽。'+(f'  已核對券商時間差 {q.api.offset} 秒。' if matches_profile(b,i) else ''))
@@ -594,7 +594,7 @@ class QuickPanel:
                         self.status.set(q.symbol+'  /  '+('歷史回放 · 禁止送單' if q.historical else '只試算 · 禁止送單' if self.readonly else '須本人最後確認'))
                         self.detail.set(f'{q.symbol}   ·   合約大小 {q.signature[4]:g}    最小 {q.signature[6]:g} 手    步進 {q.signature[7]:g}\n五週期核票中，可按「勢位態圖」對照本輪 K 線。')
                         if g.local_order:
-                            self.status.set(f'已複製 {q.b.mode} {g.local_order.side} {q.symbol} · 請貼給 @首席投資官，勿重送。')
+                            self.status.set(f'已複製 {q.b.mode} {g.local_order.side} {q.symbol} · 請貼給 @聯席秘書，勿重送。')
                             if g.chat:
                                 phase='已換線，四席重新分析' if g.local_order.refreshed else '已核對本人原句，四席分析中'
                                 size=g.local_order.requested_volume
@@ -624,7 +624,7 @@ class QuickPanel:
                     elif ballot.final_id:
                         hint+='   /   '+(ballot.allowed or '觀望')
                         if left and ballot.allowed and 'trader' in g.seats:
-                            hint+=' · '+('待本人核對' if q.pending else ('等首席交易官' if q.scans else '請重新分析'))
+                            hint+=' · '+('待本人核對' if q.pending else ('等聯席交易官' if q.scans else '請重新分析'))
                 self.seat_status.set('覆盤紀錄不完整，請檢查磁碟。' if q.log_failed else hint)
                 if g.problem:
                     self.code=g.problem

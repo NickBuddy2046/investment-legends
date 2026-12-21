@@ -3,7 +3,7 @@
 **[四大天王 ｜ MT5 交易工作台及示範流程](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/WORKSTATION.md)**　統一入口 MT5-Workspace-Windows.cmd，安裝參數 --workstation。按 MT5 識別帳戶，真倉須另外本人啟用。舊版專用入口仍保留。
 
 
-**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/QUICK.md)**　同機 OpenBot Server 已設定插件可請首席投資官核票後交首席交易官要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
+**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/QUICK.md)**　同機 OpenBot Server 已設定插件可請聯席秘書核票後交聯席交易官要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
 **v7.4 RC9 · 測試候選版**　先用獨立 Demo 帳戶完成驗收。此版包含會向券商送出真實交易請求的程式碼，未完成實際券商或公開 HTTPS 驗收。不要把此版本當作已通過真倉驗收的產品。
 

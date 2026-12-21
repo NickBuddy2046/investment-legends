@@ -58,6 +58,25 @@ class Chat(unittest.TestCase):
         self.f.add('@[首席投資官](agent:lead) 幫我買黃金')
         return self.cmd('buy','XAUUSD')['meeting']
 
+    def test_secretary_direct_address(self):
+        for title in ('聯席秘書','首席投資官'):
+            self.assertEqual(parse_chat(title+'，幫我沽歐元兌美元'),('SELL','EURUSD'))
+        self.f.add('@[聯席秘書](agent:lead) 幫我沽歐元兌美元')
+        self.assertEqual(self.cmd('sell','EURUSD')['symbol'],'EURUSD.m')
+        self.assertFalse(self.api.sent)
+
+    def test_secretary_mention_rejects_wrong_target_or_ambiguous_text(self):
+        tag='@[聯席秘書](agent:lead) '
+        for text in ('@[聯席秘書](agent:trader) 買黃金','@[聯席交易官](agent:lead) 買黃金',
+                     tag+tag+'買黃金',tag+'可以買黃金嗎？',tag+'唔好買黃金',tag+'買黃金 0.02手'):
+            with self.subTest(text=text):
+                self.f.add(text)
+                self.assertRaises(TradeError,self.cmd,'buy','XAUUSD')
+                self.assertIsNone(self.g.local_order)
+        self.f.add(tag+'買黃金',lead='other')
+        self.assertRaises(TradeError,self.cmd,'buy','XAUUSD')
+        self.assertFalse(self.api.sent)
+
     def test_reject_stale_duplicate_bot_and_question(self):
         for text,options in [('',None),('買黃金',dict(kind='agent')),('買黃金',dict(lead='other')),
                              ('買黃金',dict(replyToMessageId='quoted')),('買黃金',dict(attachments=[1])),

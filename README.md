@@ -1,10 +1,10 @@
-# Investment Legends 四大天王 · v7.4 RC9.6.3
+# Investment Legends 四大天王 · v7.4 RC9.6.4
 
 **[一句提問、六人協作、一次確認或自動確認](OPENBOT.md)**
 
-RC9.6.3 測試版。Demo「OpenBot 一句落單」支援「幫我buy 0.01 EURCHF」。小數手數放在品種前可省略單位，放在品種後須加「手」或 lot。啟用期間明確指令可自動送單。只查行情請問「GBPCHF 點睇？」。升級需同步兩位主管技能及私人頻道指令。連接交易室後可直接問「今日納指點睇？」或「美油可以買嗎？」。系統會對照券商合約，多個候選先問清楚。[睇選擇方法](OPENBOT.md)。
+RC9.6.4 測試版。用 @ 選聯席秘書，四席分析後由聯席交易官覆核。Demo「OpenBot 一句落單」支援「幫我buy 0.01 EURCHF」。小數手數放在品種前可省略單位，放在品種後須加「手」或 lot。啟用期間明確指令可自動送單。只查行情請問「GBPCHF 點睇？」。升級需同步六個角色技能及私人頻道指令。連接交易室後可直接問「今日納指點睇？」或「美油可以買嗎？」。系統會對照券商合約，多個候選先問清楚。[睇選擇方法](OPENBOT.md)。
 
-Demo「OpenBot 一句落單」接受「幫我買一張 EURUSD」等單筆指示，可持有不同品種，同一品種限一倉。自動單按工作台回執回報成交狀態、實際成交價和手數及要求的止損止盈。結果未明請查 MT5，切勿重送。安裝不會啟用交易。Demo 首次配對後可以直接在「四大天王 AI 交易室」對首席投資官講「幫我買黃金」。只有主動啟用「OpenBot 一句落單」的 Demo 可以根據聊天原句自動送單，每張上限 0.01 手，即使有反對票仍可執行。一般提問不會自動送單。真倉仍需另行授權。詳見 [操作及限制](OPENBOT.md)。
+Demo「OpenBot 一句落單」接受「幫我買一張 EURUSD」等單筆指示，可持有不同品種，同一品種限一倉。自動單按工作台回執回報成交狀態、實際成交價和手數及要求的止損止盈。結果未明請查 MT5，切勿重送。安裝不會啟用交易。Demo 首次配對後可以直接在「四大天王 AI 交易室」對聯席秘書講「幫我買黃金」。只有主動啟用「OpenBot 一句落單」的 Demo 可以根據聊天原句自動送單，每張上限 0.01 手，即使有反對票仍可執行。一般提問不會自動送單。真倉仍需另行授權。詳見 [操作及限制](OPENBOT.md)。
 
 **[RC9 多標的交易室新手教學](OPENBOT.md)**　選擇交易室時可留空標的，連接後每次直接問。下文的預先選擇商品、單一合約及 MCP 設定只供舊模式。
 
@@ -21,13 +21,13 @@ Demo「OpenBot 一句落單」接受「幫我買一張 EURUSD」等單筆指示�
 
 離線包只含網頁和說明書。導師要接 MT5 Demo，請從完整版的 Classroom-Windows.cmd 開啟，這個入口沒有送單功能。下方是獨立的交易工作台，包含實際送單功能，未經券商實機驗收。
 
-**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/QUICK.md)**　同機 OpenBot Server 已設定插件可請首席投資官核票後交首席交易官要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
+**[v7.4 快速交易 · 券商掃描及本機確認](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/QUICK.md)**　同機 OpenBot Server 已設定插件可請聯席秘書核票後交聯席交易官要求本機預覽。AI 無權確認送單。舊連結模式及純群組研究仍然可用。
 
 ## OpenBot 群組 · 用返你已有嘅四位 Bot
 
 [安裝步驟及點名測試](OPENBOT.md) · [下載六份群組技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9-OpenBot.zip) · [Hermes profiles 及本機核對](skills/legends-council/references/team.md)
 
-先在群組只 @ 首席投資官，按成員名單派發獨立任務。無須更改人設或交易設定。群組只作研究。單一 AI 可以繼續用下方本機版。
+先在群組只 @ 聯席秘書，按成員名單派發獨立任務。無須更改人設或交易設定。群組只作研究。單一 AI 可以繼續用下方本機版。
 
 ## 四大天王試算
 
@@ -45,7 +45,7 @@ Demo「OpenBot 一句落單」接受「幫我買一張 EURUSD」等單筆指示�
 
 ## 手動安裝及說明
 
-[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.6.3-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
+[下載 Windows / AI 完整安裝包](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.6.4-One-Click-Installer.zip) · [安裝與升級](START-HERE.md) · [AI 安裝指令](INSTALL-AI.txt) · [MT5 連線及本人確認](LINK-START.md)
 
 巴菲特、利佛摩、達利歐及西蒙斯四個研究角色各自分析，再由協調員整合觀點。只有用戶明確指定交易方向、商品和參數或授權試算時，工單專員才準備草案。研究角色依公開方法設計，與相關人物及機構沒有官方關係。只供研究及教育，沒有收益保證。
 

@@ -11,6 +11,8 @@ import time
 from trade_core import TradeError, require
 
 CHANNEL='四大天王 AI 交易室'
+LEAD_TITLES=('聯席秘書','首席投資官')
+DIRECT_ADDRESS=re.compile(r'^(?:'+'|'.join(map(re.escape,LEAD_TITLES))+r')[，, ]+')
 STOP='未能核對交易室本人指令，已停止。'
 
 
@@ -35,7 +37,7 @@ def instruction(text):
     from decimal import Decimal
     from room import parse_local
     require(isinstance(text,str) and 0<len(text)<=96 and all(c.isprintable() for c in text),STOP)
-    text=re.sub(r'^首席投資官[，, ]+','',text.strip())
+    text=DIRECT_ADDRESS.sub('',text.strip())
     text=re.sub(r'[。！!]$','',text).strip()
     match=COMMAND.fullmatch(text)
     require(match,BAD)
@@ -132,7 +134,13 @@ class DemoChat:
                         and task['state'] not in ('cancelled','canceled','failed','paused'),STOP)
                 dt=datetime.fromisoformat(v['createdAt'].replace('Z','+00:00'))
                 require(dt.tzinfo is not None,STOP)
-                text=v['text'].removeprefix('@[首席投資官](agent:'+lead+') ')
+                # Strip a single OpenBot mention only for the bound room lead.
+                text=v['text']
+                for title in LEAD_TITLES:
+                    tag='@['+title+'](agent:'+lead+') '
+                    if text.startswith(tag):
+                        text=text[len(tag):]
+                        break
                 return Request(seq,mid,m['taskId'],dt.timestamp(),text)
         except TradeError:
             raise

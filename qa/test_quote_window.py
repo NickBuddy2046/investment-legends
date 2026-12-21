@@ -178,13 +178,19 @@ class QuoteWindow(unittest.TestCase):
         self.assertFalse(self.api.sent)
 
     def test_eurchf_member_prefix_to_receipt(self):
+        self.check_eurchf_receipt('首席投資官')
+
+    def test_eurchf_secretary_to_receipt(self):
+        self.check_eurchf_receipt('聯席秘書')
+
+    def check_eurchf_receipt(self,title):
         from decimal import Decimal
         from copy import copy
         item=copy(self.item)
         item.currency_base='EUR'
         item.name=item.description='EURCHF'
         self.symbols[item.name]=item
-        self.f.add('@[首席投資官](agent:lead) 幫我buy 0.01 EURCHF')
+        self.f.add('@['+title+'](agent:lead) 幫我buy 0.01 EURCHF')
         self.side='BUY'
         self.mid=self.cmd('buy-sized','EURCHF')['meeting']
         self.votes(self.mid)

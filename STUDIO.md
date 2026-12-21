@@ -25,25 +25,25 @@
 
 這項試驗功能適合導師先做。沒有合適的本機 Server 或無法隔離六份密鑰，請停留在手動課堂練習和獨立點名，不能宣稱核票通過。
 
-1. 按 [群組設定](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md) 核對同一頻道的首席投資官、首席交易官與四位研究員。備份自訂內容，再分別更新 [六份技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9-OpenBot.zip)，先用虛構資料點名。首席投資官仍要核對四個不同平台收件者、任務號及完成結果。
+1. 按 [群組設定](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md) 核對同一頻道的聯席秘書、聯席交易官與四位研究員。備份自訂內容，再分別更新 [六份技能](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9-OpenBot.zip)，先用虛構資料點名。聯席秘書仍要核對四個不同平台收件者、任務號及完成結果。
 2. 在同一 Windows 網絡環境啟動 PeerFrame OpenBot Server，按 QUICK.md 加入本機端點白名單。插件連線用 http://127.0.0.1:18767/mcp 。勿把本機端口公開。僅在電腦打開雲端網頁並不足夠。
 3. 回到課堂核對合約畫面，**停止投影**。勾「啟用本機 OpenBot MCP」及「六人協作（需 MCP）」。啟用合約前按「席位密鑰」，分別輸入下列角色，將密鑰分別放進對應私人插件連線。兩位主管各用新密鑰，不沿用單人設定。若平台需要連線後才可安裝，先在私人密碼管理器分開保存，再啟用合約後安裝。密鑰不交給 AI、不貼進對話。相同端點需要六條可獨立授權的連線。若平台只容許一條或所有 Bot 共用密鑰，停止這項測試。
 4. 啟用合約後，按下表分配插件。每個操作選逐次確認，先核對參數。若工具列表仍舊，重新載入。每次配對模式改變都要重新核對。逐一查看「連線檢查」顯示曾收到的憑證，這不代表服務持續在線。
 
 | Bot | 專用密鑰 | 可見工具 |
 |---|---|---|
-| 首席投資官 | cio | legends_scan、legends_tally |
-| 首席交易官 | trader | legends_prepare |
+| 聯席秘書 | cio | legends_scan、legends_tally |
+| 聯席交易官 | trader | legends_prepare |
 | Warren Buffett | buffett | legends_vote |
 | Jesse Livermore | livermore | legends_vote |
 | Ray Dalio | dalio | legends_vote |
 | Jim Simons | simons | legends_vote |
 
-只 @ 首席投資官，貼以下指令。
+只 @ 聯席秘書，貼以下指令。
 
 > 四大天王用四席核票研究 BTC，先查我已核准嘅 Demo 合約。只分享匿名行情。四位各自投票，核對平台任務及最後報價。資料不足就觀望。四票同向而且條件仍然成立，先彈出課堂 Demo 預覽，由我核對同取消。禁止送單。
 
-- 首席投資官首次掃描建立 180 秒會議。四席分別提交方向、證據、風險和資料缺口。最後用 legends_tally 重新查合約及行情。重新調 legends_scan 會開新會並清票。缺席、觀望、分歧或過期都停。資料不足時 WAIT 是有效學習結果，勿為顯示預覽而誘導同意。
+- 聯席秘書首次掃描建立 180 秒會議。四席分別提交方向、證據、風險和資料缺口。最後用 legends_tally 重新查合約及行情。重新調 legends_scan 會開新會並清票。缺席、觀望、分歧或過期都停。資料不足時 WAIT 是有效學習結果，勿為顯示預覽而誘導同意。
 - 核票模式只在 MCP 和核票選項同時啟用時生效，並停用該視窗手動預覽。預設勾選六人協作，仍需另行開啟 MCP。單純手動練習不開 MCP。插件無法確認送單。
 - 每個密鑰只代表一席。無法保證不同人或不同模型操作，亦無法核實證據真偽。密鑰外洩請結束所有配對，按相應設定，拒絕顯示後選擇重設，再更新插件。不要在共用 Windows 帳戶上保存私人憑證。
 
