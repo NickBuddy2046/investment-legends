@@ -1,5 +1,9 @@
 # 四大天王 Windows 本機 AI 自助安裝
 
+**[一句提問、六人協作、一次確認或自動確認](OPENBOT.md)**
+
+RC9.3 測試版，安裝不會開啟交易。一般聊天只分析或準備本人確認的預覽。自動確認只限在工作台明確授權的單次買賣指示，須手動貼委派給首席投資官。四票反對仍可按指示送單。真倉須額外啟用，會動用真實資金。配對最多 8 小時，屆滿停止新單，不會平倉。升級後請重新複製頻道指令並更新兩位主管的角色說明。
+
 ## 新手只要記住三句
 
 在「四大天王 AI 交易室」用 @ 選首席投資官，一次問一個商品。
@@ -26,7 +30,7 @@ py -3.13 -I -B $setup --target openbot --upgrade --workstation
 if ($LASTEXITCODE -ne 0) { throw 'Review setup result' }
 ```
 
-3. 核對版本為 v7.4-rc9.2，且 `ok`、`skills_verified`、`desk_dependencies_verified` 全部為 true。工作台開啟後，手動標的留空。本人連接 MT5，先用「連接交易室 · 只試算」。首次設定或升級必須按「複製交易室指令」，貼入私人交易室的「設定 → 指令」。本機六個技能通過檢查亦要在 OpenBot 確認角色分配。
+3. 核對版本為 v7.4-rc9.3，且 `ok`、`skills_verified`、`desk_dependencies_verified` 全部為 true。工作台開啟後，手動標的留空。本人連接 MT5，先用「連接交易室 · 只試算」。首次設定或升級必須按「複製交易室指令」，貼入私人交易室的「設定 → 指令」。本機六個技能通過檢查亦要在 OpenBot 確認角色分配。
 
 課堂休市示範可講「請四大天王用黃金做歷史回放，示範買入，只試算，唔好送單」。請保留歷史時間標示。
 
@@ -79,7 +83,7 @@ if ($hash -ne 'CC6F919A425D6824B757161A4C4770D0D9177EDB1B923C32F02D58D1FFCFFDEC'
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete. Review the JSON report.' }
 ```
 
-安裝器自行下載[RC9 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.2-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
+安裝器自行下載[RC9 ZIP](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.3-One-Click-Installer.zip)，核對內置 SHA-256，解壓到用戶的 LocalAppData，安裝並再次比對六個技能。若已有這個 ZIP，可在最後的 Python 指令附加 `--archive "ZIP完整路徑"`。工作台另需從 PyPI 安裝 MetaTrader5 5.0.6231、Waitress 3.0.2 和依賴，已有相容環境會重用。無需固定網址、遠端通道或 Token。這不會安裝券商 MT5 終端。網絡或安全政策阻擋時，列出失敗階段，不得停用安全防護或改用來歷不明的鏡像。
 
 ## 安裝結果
 

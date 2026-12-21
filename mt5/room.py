@@ -1,5 +1,7 @@
 """OpenBot desktop command family. Same-user clients never receive a broker session."""
 from copy import deepcopy
+from dataclasses import dataclass
+import re
 import time
 import secrets
 from quick_mcp import Gateway, MEETING, VOTE, tool, IDENTITIES, credential
@@ -15,9 +17,52 @@ BRIEF=tool('room_brief','Read the same broker snapshot as the other analysts.',d
 CAST=tool('room_vote','Vote on the exact contract locked to this meeting.',
           {k:v for k,v in VOTE['inputSchema']['properties'].items() if k!='symbol'},False)
 TALLY=tool('room_tally','Refresh broker data and tally all seats.',dict(meeting=MEETING),False)
-PREPARE=tool('room_prepare','Preview only the exact result of this meeting.',
+PREPARE=tool('room_prepare','Prepare the selected meeting once. Local pre-authorized instructions can execute automatically.',
              dict(meeting=MEETING,
                   side=dict(type='string',enum=['BUY','SELL']),mode=dict(type='string',enum=['DEMO','LIVE'])),False)
+PREPARE['annotations'].update(destructiveHint=True,openWorldHint=True)
+
+
+def parse_local(text,mode):
+    """Only the local order entry calls this. Never infer intent from agent text."""
+    text=text.strip()
+    if mode=='LIVE':
+        require(text.startswith('LIVE '),'真倉每次須明示 LIVE')
+        text=text[5:].strip()
+    else:
+        require(mode=='DEMO','Wrong account mode')
+    found=re.fullmatch(r'(?:(?:請)?(?:幫我)?(買入|賣出|買|賣|沽出|沽)|((?i:BUY|SELL)) +) *(黃金|黄金|白銀|白银|比特幣|比特币|[=]?[A-Za-z0-9._+#/-]{1,40})[。！!]?',text)
+    require(found,'只接受明確指示，例如「幫我買黃金」或「SELL EURUSD」。不接受問題、條件或額外參數。')
+    word,en,symbol=found.groups()
+    if '/' in symbol:
+        require(re.fullmatch('[A-Za-z]{3}/[A-Za-z]{3}',symbol),'請核對合約代號')
+    return ('BUY' if word in ('買','買入') else 'SELL') if word else en.upper(),symbol
+
+
+@dataclass(frozen=True)
+class LocalOrder:
+    meeting: str
+    side: str
+    symbol: str
+    mode: str
+    binding: object
+    signature: tuple
+    limits: object
+    until: float
+
+    def validate(self,g,view):
+        q,b=g.quick,g.ballot
+        b.check(self.meeting)
+        t=view.ticket
+        require(g.enabled and g.consumed and g.local_order is self and not q.classroom
+                and not q.historical and not q.research and self.binding is q.b
+                and self.mode==q.b.mode==t['mode'] and self.symbol==q.symbol==t['symbol']
+                and self.signature==q.signature and self.limits==q.limits
+                and self.until==b.until and g.goal=='DIRECT_'+self.side
+                and set(b.votes)==set(ROLES) and self.side==b.allowed==g.ready_side==t['side']
+                and q.pending and q.pending[0] is view and time.monotonic()<q.pending[2]
+                and 0<t['volume']<=self.limits.max_volume and t['sl']>0 and t['tp']>0,
+                '本機單次指示已失效')
 
 
 class Room(Gateway):
@@ -27,6 +72,21 @@ class Room(Gateway):
         self.goal=None
         self.ready_side=None
         self.consumed=False
+        self.local_order=None
+
+    def open_local(self,text):
+        """Panel only, caller holds lock. No RPC registers a LocalOrder."""
+        q=self.quick
+        require(self.enabled and not q.classroom and not self.local_order,'本機指示不可用')
+        side,asset=parse_local(text,q.b.mode)
+        q.check()
+        q.journal.check_clear()
+        data=self.dispatch('room_scan',dict(mode=q.b.mode,goal='DIRECT_'+side,asset=asset),None)
+        require('meeting' in data,'請用完整券商代號，例如 買 =EURUSD.m。候選：'+'、'.join(data.get('names',[])[:5]))
+        mid=data['meeting']
+        self.local_order=LocalOrder(mid,side,q.symbol,q.b.mode,q.b,q.signature,q.limits,self.ballot.until)
+        q.record('LOCAL AUTO '+side)
+        return f'本人已在本機授權自動確認 {q.b.mode} {side} {q.symbol}。沿用 MID {mid}，直接委派四席，勿重新掃描。'
 
     def tools(self,role):
         if role is None: return [SCAN,TALLY]+([FIND] if hasattr(self.quick,'select') else [])
@@ -64,6 +124,7 @@ class Room(Gateway):
             require(not drill or (q.classroom and q.b.mode=='DEMO'),'Rehearsal requires preview-only mode')
             require(not b.meeting or self.consumed or time.monotonic()>=b.until,'Meeting in progress')
             require(not q.pending,'已有待核對預覽')
+            self.local_order=None
             self.ready_side=None
             self.consumed=False
             self.goal=goal
@@ -114,7 +175,7 @@ class Room(Gateway):
                     self.ready_side=self.goal.split('_')[1]
                 elif self.goal.startswith('DIRECT_'):
                     # The four votes are never rewritten. An explicit user direction
-                    # has its own label and still requires local review and risk checks.
+                    # requires local authorization and risk checks.
                     self.ready_side=self.goal.split('_')[1]
                     current=self.directed_market()
                     b.check(mid)
@@ -170,7 +231,10 @@ class Room(Gateway):
                 # Bind once, retain the original meeting expiry and all post-preview guards.
                 b.execution_base=deepcopy(fresh)
                 q.scans[b.final_id]=(q.scans[b.final_id][0],deepcopy(fresh))
-            return q.propose(**opts)
+            result=q.propose(**opts)
+            if self.local_order:
+                return dict(status='AUTO_CHECK_LOCAL',symbol=q.symbol,side=self.ready_side)
+            return result
         require(q.classroom and q.b.mode=='DEMO' and not q.pending,'Example only')
         # Use a new quote, independent of the research window. The GUI and adapter both prohibit execution.
         for attempt in range(3):

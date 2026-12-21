@@ -102,6 +102,90 @@ class WorkUI(unittest.TestCase):
             p.cancel()
             self.assertIsNone(p.view)
 
+    def auto_case(self,mode='DEMO',scenario='success'):
+        import desk
+        from quick_mcp import IDENTITIES,ROLES
+        p=self.panel(mode)
+        self.api.tick.ask=self.api.tick.bid+.5
+        p.asset.set('')
+        p.scan()
+        with patch('room.credential',side_effect=lambda role: str(IDENTITIES.index(role[5:]))*43), patch('waitress.create_server'):
+            if mode=='LIVE':
+                with patch('quick_panel.simpledialog.askstring',return_value='AUTO LIVE 123456'):
+                    p.start(room=True,automatic=True)
+                self.assertIsNone(p.gateway)
+                p.live_opt.set(True)
+            with patch('quick_panel.simpledialog.askstring',return_value=mode+' 123456'):
+                p.start(room=True,automatic=True)
+            self.assertIsNone(p.gateway)
+            with patch('quick_panel.simpledialog.askstring',return_value='AUTO '+mode+' 123456'):
+                p.start(room=True,automatic=True)
+        g=p.gateway
+        self.assertIsNotNone(g,p.status.get())
+        def call(*args):
+            role,name,params=desk.request(list(args))
+            return g.call(name,params,None if role=='cio' else role)
+        def poll():
+            p.w.after_cancel(p.timer)
+            p.poll()
+        if scenario=='chat':
+            mid=call('buy','BTC')['meeting']
+        else:
+            with patch.object(p.w,'clipboard_clear'),patch.object(p.w,'clipboard_append') as copied:
+                if mode=='LIVE':
+                    p.order_text.set('幫我買BTC')
+                    p.start_local()
+                    self.assertIsNone(g.local_order)
+                p.order_text.set(('LIVE ' if mode=='LIVE' else '')+'幫我買BTC')
+                p.start_local()
+                self.assertIsNotNone(g.local_order,p.status.get())
+                mid=g.ballot.meeting
+                self.assertIn(mid,copied.call_args.args[0])
+                self.assertNotIn('123456',copied.call_args.args[0])
+        poll()
+        self.assertIn('配對剩餘',p.session_text.get())
+        for r in ROLES:
+            call('brief',r,mid)
+            call('vote',r,mid,'SELL','fact '+r,'too volatile','cost')
+        self.assertEqual(call('tally',mid)['status'],'USER_DIRECTED')
+        outcome=call('prepare',mid,'BUY',mode)
+        self.assertFalse(self.api.sent)
+        if scenario=='chat':
+            poll()
+            self.assertIsNotNone(p.view)
+            self.assertFalse(self.api.sent)
+            return
+        self.assertEqual(outcome['status'],'AUTO_CHECK_LOCAL')
+        view=g.quick.pending[0]
+        self.api.result.volume=view.ticket['volume']
+        self.api.result.price=view.price
+        if scenario=='cancel': p.cancel()
+        if scenario=='switch':
+            self.api.account.trade_mode=2
+            p.next_health=0
+        if scenario=='expiry': g.quick.deadline=0
+        if scenario=='stale': self.api.tick.ask+=500
+        poll()
+        poll()
+        self.assertIsNone(g.local_order)
+        self.assertIsNone(p.desk.api.enabled_symbol)
+        if scenario=='success':
+            self.assertEqual(len(self.api.sent),1,p.detail.get())
+            self.assertIn('DONE',p.detail.get())
+            self.assertIn('too volatile',p.dissent.get())
+            self.assertLess(self.api.sent[0]['sl'],view.price)
+            self.assertGreater(self.api.sent[0]['tp'],view.price)
+        else:
+            self.assertFalse(self.api.sent)
+
+    def test_auto_demo(self): self.auto_case()
+    def test_auto_live(self): self.auto_case('LIVE')
+    def test_auto_chat(self): self.auto_case(scenario='chat')
+    def test_auto_cancel(self): self.auto_case(scenario='cancel')
+    def test_auto_switch(self): self.auto_case(scenario='switch')
+    def test_auto_expiry(self): self.auto_case(scenario='expiry')
+    def test_auto_spread(self): self.auto_case(scenario='stale')
+
     def test_user_directed_single_confirmation(self):
         from quick_mcp import IDENTITIES, ROLES
         import desk

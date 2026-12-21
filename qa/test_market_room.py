@@ -64,6 +64,33 @@ class Multi(unittest.TestCase):
             self.cmd('vote',r,mid,bias,'fact '+r,'risk '+r,'gap')
         return self.cmd('tally',mid)
 
+    def test_local_intent(self):
+        from room import parse_local
+        for msg in ['幫我買黃金嗎','可以買黃金','唔好買黃金','若跌買黃金','買黃金 0.1手',
+                    '賣出EURUSD?','買EUR//USD','BUY BTC or SELL ETH','LIVE BUY BTC']:
+            self.assertRaises(TradeError,parse_local,msg,'DEMO')
+        self.assertRaises(TradeError,parse_local,'BUY BTC','LIVE')
+        self.assertEqual(parse_local('LIVE 沽出黃金','LIVE'),('SELL','黃金'))
+        self.assertEqual(parse_local('SELL EUR/USD','DEMO'),('SELL','EUR/USD'))
+        self.assertRaises(TradeError,self.g.open_local,'買黃金')
+        self.connect(False)
+        self.assertRaises(TradeError,self.g.call,'open_local',dict(text='買黃金'))
+        self.assertIsNone(self.g.local_order)
+        self.g.open_local('買黃金')
+        self.assertEqual(self.g.local_order.symbol,'XAUUSD')
+        self.assertRaises(TradeError,self.g.open_local,'賣出EURUSD')
+        self.assertRaises(TradeError,self.cmd,'prepare',self.g.ballot.meeting,'BUY','DEMO')
+        self.assertFalse(self.api.sent)
+
+    def test_local_ambiguous(self):
+        self.connect(False)
+        i=copy.copy(self.symbols['XAUUSD'])
+        i.name='XAUUSD.m'
+        self.symbols[i.name]=i
+        self.assertRaises(TradeError,self.g.open_local,'買黃金')
+        self.assertIsNone(self.g.local_order)
+        self.assertIn('XAUUSD.m',self.g.open_local('買 =XAUUSD.m'))
+
     def test_change_without_repair(self):
         for asset,symbol in [('BTC','BITCOIN'),('EUR/USD','EURUSD.m'),('黃金','XAUUSD'),('US30.cash','US30.cash')]:
             self.assertIsNone(self.meet('research',asset,symbol,'BUY')['preview_side'])

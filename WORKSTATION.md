@@ -1,11 +1,15 @@
 # 四大天王 ｜ MT5 交易工作台
 
+**[一句提問、六人協作、一次確認或自動確認](OPENBOT.md)**
+
+RC9.3 測試版，安裝不會開啟交易。一般聊天只分析或準備本人確認的預覽。自動確認只限在工作台明確授權的單次買賣指示，須手動貼委派給首席投資官。四票反對仍可按指示送單。真倉須額外啟用，會動用真實資金。配對最多 8 小時，屆滿停止新單，不會平倉。升級後請重新複製頻道指令並更新兩位主管的角色說明。
+
 **[RC9 多標的交易室新手教學](OPENBOT.md)**　選擇交易室時可留空標的，連接後每次直接問。下文的預先選擇商品、單一合約及 MCP 設定只供舊模式。
 
 **[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
 
 
-**開啟方式**　[下載 Windows 完整版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.2-One-Click-Installer.zip)，解壓到新資料夾後開啟 `MT5-Workspace-Windows.cmd`。也可請同機助手按 [AI 安裝說明](AI-SETUP.md) 執行 `--target openbot --upgrade --workstation`。一部電腦只開一個工作台。舊版可保留。
+**開啟方式**　[下載 Windows 完整版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.3-One-Click-Installer.zip)，解壓到新資料夾後開啟 `MT5-Workspace-Windows.cmd`。也可請同機助手按 [AI 安裝說明](AI-SETUP.md) 執行 `--target openbot --upgrade --workstation`。一部電腦只開一個工作台。舊版可保留。
 
 ## 示範前五分鐘
 
