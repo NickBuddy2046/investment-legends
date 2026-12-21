@@ -1,17 +1,6 @@
 # 四大天王 ｜ MT5 交易工作台
 
-**[一句提問、六人協作、一次確認或自動確認](OPENBOT.md)**
-
-RC9.6.5 測試版。修正 Alpari Demo 報價較疏時嘅校時誤判。用 @ 選聯席秘書，四席分析後由聯席交易官覆核。Demo「OpenBot 一句落單」支援「幫我buy 0.01 EURCHF」。小數手數放在品種前可省略單位，放在品種後須加「手」或 lot。啟用期間明確指令可自動送單。只查行情請問「GBPCHF 點睇？」。升級需同步六個角色技能及私人頻道指令。連接交易室後可直接問「今日納指點睇？」或「美油可以買嗎？」。系統會對照券商合約，多個候選先問清楚。[睇選擇方法](OPENBOT.md)。
-
-Demo「OpenBot 一句落單」接受「幫我買一張 EURUSD」等單筆指示，可持有不同品種，同一品種限一倉。自動單按工作台回執回報成交狀態、實際成交價和手數及要求的止損止盈。結果未明請查 MT5，切勿重送。安裝不會啟用交易。Demo 首次配對後可以直接在「四大天王 AI 交易室」對聯席秘書講「幫我買黃金」。只有主動啟用「OpenBot 一句落單」的 Demo 可以根據聊天原句自動送單，每張上限 0.01 手，即使有反對票仍可執行。一般提問不會自動送單。真倉仍需另行授權。詳見 [操作及限制](OPENBOT.md)。
-
-**[RC9 多標的交易室新手教學](OPENBOT.md)**　選擇交易室時可留空標的，連接後每次直接問。下文的預先選擇商品、單一合約及 MCP 設定只供舊模式。
-
-**[OpenBot.run 桌面版在此開始](https://github.com/NickBuddy2046/investment-legends/blob/classroom-v7.4-rc9/OPENBOT.md)**。請直接按「連接交易室」及使用頻道指令。以下舊版 MCP 插件步驟另供支援該插件的環境使用。
-
-
-**開啟方式**　[下載 Windows 完整版](https://raw.githubusercontent.com/NickBuddy2046/investment-legends/classroom-v7.4-rc9/downloads/Investment-Legends-v7.4-RC9.6.5-One-Click-Installer.zip)，解壓到新資料夾後開啟 `MT5-Workspace-Windows.cmd`。也可請同機助手按 [AI 安裝說明](AI-SETUP.md) 執行 `--target openbot --upgrade --workstation`。一部電腦只開一個工作台。舊版可保留。
+**OpenBot 桌面交易室請用 [六人設定](OPENBOT.md)**。以下為其他演示及舊版接駁方式，毋須逐一設定。
 
 ## 示範前五分鐘
 
