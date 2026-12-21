@@ -266,6 +266,6 @@ class MarketQuick(Quick):
         require(not self.historical and not self.research,'Historical replay cannot create tickets')
         return super().build(*args,**kwargs)
 
-    def approve_here(self,displayed):
+    def approve_here(self,displayed,*,before_send=None):
         require(not self.historical and not self.research,'Historical replay cannot be submitted')
-        return super().approve_here(displayed)
+        return super().approve_here(displayed,before_send=before_send)

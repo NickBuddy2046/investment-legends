@@ -10,7 +10,7 @@ from demo_feed import matches_profile, adapt
 from council_plan import calculate
 from timeframes import read_frames
 from trade_core import (SCHEMA, require, valid_symbol, broker_num,
-                        connected_account, preview, send_approved, tick_data, utc_now, stamp)
+                        connected_account, preview, check_demo_quote, send_approved, tick_data, utc_now, stamp)
 from datetime import timedelta
 
 ALIASES={'BTC':'BTCUSD','BITCOIN':'BTCUSD','XBT':'BTCUSD','XBTUSD':'BTCUSD','比特幣':'BTCUSD',
@@ -234,7 +234,7 @@ class Quick:
         self.record('REPRICE',view,rule)
         return self.build(view.ticket['side'],rule,self.review_base)
 
-    def approve_here(self,displayed):
+    def approve_here(self,displayed,*,before_send=None):
         require(not self.classroom,'教學模式不允許送單')
         require(self.pending and self.pending[0] is displayed,'請重新核對預覽')
         view,rule,expiry=self.pending
@@ -256,10 +256,16 @@ class Quick:
             bid,ask,_=tick_data(self.api.symbol_info_tick(self.symbol),utc_now())
             self.compare(self.review_base,dict(bid=bid,ask=ask,**bars))
             require(ask-bid<=self.limits.max_spread_price+1e-10,'點差超限')
-            require(ask<=view.price+1e-10 if side=='BUY' else bid>=view.price-1e-10,'Quote/risk changed; preview again')
+            if view.exposure is not None:
+                require(self.b.mode=='DEMO','Portfolio protection')
+                dist=broker_num(i.trade_stops_level,'stops level',False)*view.point
+                check_demo_quote(view,bid,ask,max(view.stop_distance,dist))
+            else:
+                require(ask<=view.price+1e-10 if side=='BUY' else bid>=view.price-1e-10,'Quote/risk changed; preview again')
             self.check()
         guard()
         self.verify(view.ticket['side'])
         return send_approved(self.api,view,view.ticket,self.limits,self.journal,
-                             f'{self.b.mode} {self.b.account.login}',binding=self.b,guard=guard,risk_share=rule['risk_share'])
+                             f'{self.b.mode} {self.b.account.login}',binding=self.b,guard=guard,risk_share=rule['risk_share'],
+                             before_send=before_send)
 

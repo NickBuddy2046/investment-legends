@@ -53,7 +53,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.6.1')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.6.2')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -703,6 +703,9 @@ class QuickPanel:
         shown=self.view
         result=None
         attempting=False
+        def mark_attempt():
+            nonlocal attempting
+            attempting=True
         objections=self.dissent.get()
         self.clear()
         try:
@@ -720,8 +723,7 @@ class QuickPanel:
                         and self.pick.get()==q.symbol and not q.classroom and not q.historical and not q.research,'合約規格有變')
                 self.desk.api.enable(q.b,q.symbol,self.room_answer,self.live_opt.get())
             try:
-                attempting=True
-                result=self.gateway.quick.approve_here(shown)
+                result=self.gateway.quick.approve_here(shown,before_send=mark_attempt)
             finally:
                 if self.local_room: self.desk.api.lock()
             state=result['state']
@@ -732,10 +734,14 @@ class QuickPanel:
             requested=f"{t['symbol']} {t['side']}  ·  送出要求 SL {t['sl']:.12g}  TP {t['tp']:.12g}\n" if order else ''
             self.detail.set(requested+f"{state}  ·  {title}\n回報碼 {receipt.get('retcode')}  ·  成交編號 {receipt.get('deal')}\n回報價 {receipt.get('price')}  ·  手數 {receipt.get('volume')}\n請勿重複送單。")
         except Exception as e:
-            if order:
-                self.gateway.finish_execution(order,result,shown,cancelled=not attempting)
             self.error(e)
-            self.detail.set('已停止，請先查 MT5 及本機紀錄，切勿重送。\n'+str(e))
+            if not attempting:
+                from execution_receipt import stopped
+                if order:
+                    self.gateway.finish_execution(order,cancelled=True,reason=self.code)
+                self.detail.set(stopped(self.code)['message'])
+            else:
+                self.detail.set('已停止，請先查 MT5 及本機紀錄，切勿重送。\n'+str(e))
         finally:
             if order:
                 self.gateway.finish_execution(order,result,shown,cancelled=not attempting)

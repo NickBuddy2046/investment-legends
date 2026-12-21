@@ -49,7 +49,7 @@ class Classroom:
         self.api=self.api_class(api)
         self.conn_path=None
         self.journal=Journal(Path(os.environ['LOCALAPPDATA'])/'InvestmentLegends'/'demo-attempts.sqlite3')
-        root.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.6.1' if self.workstation else 'Investment Legends   /   Demo 交易   ·   7.4 RC9.6.1' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC9.6.1')
+        root.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.6.2' if self.workstation else 'Investment Legends   /   Demo 交易   ·   7.4 RC9.6.2' if self.demo_orders else 'Investment Legends   /   課堂練習   ·   7.4 RC9.6.2')
         root.protocol('WM_DELETE_WINDOW',self.close)
         outer=ttk.Frame(root,padding=22)
         outer.pack(fill='both',expand=True)

@@ -12,6 +12,13 @@ def pending():
     return dict(status='VERIFY_MT5',message=CHECK)
 
 
+def stopped(reason):
+    # Never put raw exceptions or account values into the chat.
+    from guidance import CODES
+    label='（'+reason+' · '+CODES[reason][0]+'）' if reason in CODES else ''
+    return dict(status='CANCELLED',message='本輪未送單'+label+'。已停止，切勿重送舊指令。')
+
+
 def public_result(result,ticket):
     # Build from explicitly permitted fields. Never send the raw broker dictionary.
     state=result.get('state')
@@ -53,12 +60,12 @@ class ExecutionReceipt:
         self.ready=threading.Event()
         self.value=pending()
 
-    def finish(self,result=None,ticket=None,*,cancelled=False):
+    def finish(self,result=None,ticket=None,*,cancelled=False,reason=None):
         # Writers run on the panel thread under the room lock. First result is final.
         if self.ready.is_set(): return
         try:
             if cancelled:
-                self.value=dict(status='CANCELLED',message='本輪已在送出前中止，切勿重送。')
+                self.value=stopped(reason)
             elif result is not None:
                 self.value=public_result(result,ticket)
         except Exception:

@@ -279,7 +279,10 @@ def preview(api,ticket,limits,now=None,previous=None,*,binding=None,demo_portfol
     if previous: require(abs(price-previous.price)<=limits.max_drift_price+1e-10,'Price moved beyond preview; preview again')
     sd=broker_num(info.trade_stops_level,'stops level',False)*point
     # Broker triggers BUY exits on Bid, SELL exits on Ask. Ensure also profitable TP at reference/current entry.
-    adverse=price + (1 if long else -1)*(limits.max_drift_price+limits.deviation_points*point)
+    # Demo chat already reserved the whole drift band. Never move that band
+    # with the quote or add the allowance twice. order_check uses current price.
+    anchor=previous.price if demo_portfolio and previous is not None else price
+    adverse=anchor + (1 if long else -1)*(limits.max_drift_price+limits.deviation_points*point)
     require(adverse>0 and math.isfinite(adverse),'Invalid adverse-entry estimate')
     sl,tp=t['sl'],t['tp']
     if long:
@@ -378,7 +381,23 @@ def classify_done(result,requested):
     return 'PARTIAL' if volume<requested else 'UNKNOWN'
 
 
-def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=None,guard=None,risk_share=1):
+def check_demo_quote(view,bid,ask,dist):
+    """Only for the protected Demo chat route. No moving reference or retry."""
+    t,lim=view.ticket,view.limits
+    require(view.exposure is not None and t['mode']=='DEMO' and lim.max_volume<=.01,'Portfolio protection')
+    buy=t['side']=='BUY'
+    price=ask if buy else bid
+    require(0<=ask-bid<=lim.max_spread_price+1e-10,'Spread changed after check')
+    require(max(abs(price-t['reference_price']),abs(bid-view.bid),abs(ask-view.ask))
+            <=lim.max_drift_price+1e-10,'Quote moved beyond approved preview')
+    sl,tp=t['sl'],t['tp']
+    if buy:
+        require(sl<bid and tp>ask and bid-sl+1e-10>=dist and tp-bid+1e-10>=dist,'BUY SL/TP changed after check')
+    else:
+        require(sl>ask and tp<bid and sl-ask+1e-10>=dist and ask-tp+1e-10>=dist,'SELL SL/TP changed after check')
+
+
+def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=None,guard=None,risk_share=1,before_send=None):
     require(not getattr(api,'classroom_only',False),'教學模式不允許送單')
     mode=binding.mode if binding else 'DEMO'
     if binding is not None:
@@ -387,7 +406,7 @@ def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=
     require(confirmation==f'{mode} {old.account.login}','Local account confirmation does not match')
     fresh=preview(api,ticket,limits,now,previous=old,binding=binding,demo_portfolio=old.exposure is not None)
     require(0<number(risk_share,'risk_share')<=1 and fresh.risk_estimate<=fresh.risk_budget*risk_share,'Current risk share exceeded')
-    # Repreview on any increased risk/margin or filling change instead of silently changing approved conditions.
+    # The bounds are unchanged. Reject higher loss or margin even at the same anchor.
     require(fresh.risk_estimate<=old.risk_estimate+1e-8 and fresh.margin<=old.margin+1e-8,
             'Estimated risk or margin increased; preview again')
     require(fresh.filling==old.filling,'Broker filling changed; preview again')
@@ -412,7 +431,9 @@ def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=
         require(abs(last_price-old.price)<=limits.max_drift_price+1e-10,'Quote moved beyond approved preview')
         # Stop/target distances can become invalid if bid and ask move independently.
         sl,tp=fresh.ticket['sl'],fresh.ticket['tp']; dist=fresh.stop_distance
-        if fresh.ticket['side']=='BUY':
+        if old.exposure is not None:
+            check_demo_quote(old,last_bid,last_ask,dist)
+        elif fresh.ticket['side']=='BUY':
             require(last_price<=fresh.price+1e-10 and sl<last_bid and tp>last_ask and last_bid-sl+1e-10>=dist and tp-last_bid+1e-10>=dist,'BUY quote/risk changed after check')
         else:
             require(last_price>=fresh.price-1e-10 and sl>last_ask and tp<last_bid and sl-last_ask+1e-10>=dist and last_ask-tp+1e-10>=dist,'SELL quote/risk changed after check')
@@ -426,6 +447,7 @@ def send_approved(api,old,ticket,limits,journal,confirmation,now=None,*,binding=
     except Exception as e:
         journal.finish(ident,'BLOCKED',{'error':str(e),'sent':False}); raise
     try:
+        if before_send is not None: before_send()
         r=api.order_send(dict(fresh.request))
         if r is None: state='UNKNOWN'; result={'error':'No order_send result; verify terminal/history before doing anything'}
         else:

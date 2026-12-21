@@ -28,7 +28,7 @@ ISSUES=(
  ('Q02',('m15','m30','h1 ','h4 ','d1 ','換線','歷史數據'),'已收 K 線資料不足或有變','請在 MT5 同步 D1、H4、H1、M30、M15 各 21 根已收線後重新分析。'),
  ('Q03',('spread','點差'),'點差超限','以 Ask 減 Bid 核對價格單位，等待點差恢復。'),
  ('Q04',('偏離','price moved','quote moved','quote/risk','掃描已失效','行情已過期'),'報價偏離或掃描失效','作廢舊預覽，重新掃描及分析。'),
- ('R01',('minimum lot','lot outside','risk cap','risk share','保證金','風險預算','margin exceeds','free-margin'),'手數、風險或保證金不符','核對最小手數、步進及保證金。最小手數也超額就跳過。'),
+ ('R01',('minimum lot','lot outside','risk cap','risk share','estimated risk or margin increased','保證金','風險預算','margin exceeds','free-margin'),'手數、風險或保證金不符','核對最小手數、步進及保證金。最小手數也超額就跳過。'),
  ('R02',('existing positions','pending orders','exposure changed','cannot verify open'),'未能確認空倉','檢查全帳戶持倉及掛單，使用另一個空倉 Demo 練習。'),
  ('R05',('r05 order_check',),'MT5 未回傳預檢結果','請重連工作台，記下本機 API 錯誤碼。沒有送單。'),
  ('R03',('order_check','sl/tp','stop on wrong','invalid tp','unsupported fok'),'券商預檢未通過','在本機核對品種規格、止損距離及交易時段。'),

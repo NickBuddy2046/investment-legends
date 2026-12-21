@@ -125,9 +125,9 @@ class Room(Gateway):
             return pending()
         return reply
 
-    def finish_execution(self,order,result=None,view=None,*,cancelled=False):
+    def finish_execution(self,order,result=None,view=None,*,cancelled=False,reason=None):
         if order and self.receipt and self.receipt.meeting==order.meeting:
-            self.receipt.finish(result,view.ticket if view else None,cancelled=cancelled)
+            self.receipt.finish(result,view.ticket if view else None,cancelled=cancelled,reason=reason)
 
     def demo_direct(self):
         return self.quick.b.mode=='DEMO' and self.goal in ('DIRECT_BUY','DIRECT_SELL')
