@@ -7,7 +7,8 @@ import time
 from council_plan import lots, snap
 from timeframes import read_frames
 from demo_feed import SERVER, DemoFeed, matches_profile
-from quick_trade import Quick, canonical, eligible, contract, group
+from instrument_names import ALIASES, CURRENCIES, FAMILIES, candidates, classify, parse_alias
+from quick_trade import FX, Quick, canonical, eligible, contract, group
 from trade_core import require, connected_account, valid_symbol, broker_num
 
 
@@ -29,19 +30,94 @@ def roster(api,b):
     return result
 
 
+class BrokerBook:
+    """One bound connection, rebuilt for each request. No global or disk preferences."""
+    def __init__(self,api,b):
+        self.api,self.binding=api,b
+        self.preferences={}
+        self.refresh()
+
+    def refresh(self):
+        current=roster(self.api,self.binding)
+        groups={}
+        for i in current.values():
+            code=classify(i)
+            if code:
+                groups.setdefault(code,[]).append(i)
+                if code in ('WTI','BRENT'):
+                    groups.setdefault('OIL',[]).append(i)
+        self.items,self.groups=current,groups
+        return self
+
+    def all_for(self,word):
+        if word in CURRENCIES:
+            c=CURRENCIES[word]
+            return [i for i in self.items.values() if c in (i.currency_base,i.currency_profit)
+                    and i.currency_base in FX and i.currency_profit in FX and i.currency_base!=i.currency_profit
+                    and eligible(i,i.currency_base+i.currency_profit)]
+        code=ALIASES[word]
+        if code in FAMILIES or code=='OIL':
+            return self.groups.get(code,[])
+        return raw_matches(self.items,self.binding,code)
+
+    def decide(self,text,*,remember=False):
+        text=text.strip()
+        alias=parse_alias(text)
+        if not alias:
+            hits=raw_matches(self.items,self.binding,text)
+            return (hits[0],None) if len(hits)==1 else (None,candidates(hits,text))
+        word,symbol=alias
+        hits=self.all_for(word)
+        if word in CURRENCIES:
+            return None,candidates(hits,word)
+        if not hits:
+            if ALIASES[word] in self.preferences:
+                self.preferences[ALIASES[word]]=None,None
+            return None,candidates(hits,word)
+        key=ALIASES[word]
+        if symbol or key in self.preferences:
+            snapshot=tuple(sorted((contract(i),i.trade_mode,i.order_mode) for i in hits))
+            if symbol:
+                chosen=next((i for i in hits if i.name==symbol),None)
+                require(chosen,'代號唔一致，請核對券商合約。')
+                if remember:
+                    self.preferences[key]=(snapshot,symbol)
+                return chosen,None
+            old,choice=self.preferences[key]
+            if old!=snapshot:
+                self.preferences[key]=None,None
+                return None,candidates(hits,word,'券商候選或合約有變，請重新指定「'+word+'=完整代號」。')
+            return self.items[choice],None
+        if len(hits)!=1:
+            return None,candidates(hits,word)
+        return hits[0],None
+
+
 def lookup(api,b,query):
-    term=query.strip().casefold()
+    term=query.strip()
     require(name_ok(term),'Missing instrument')
-    hits=[s for s in roster(api,b) if term in s.casefold()]
+    book=BrokerBook(api,b)
+    if term in ALIASES or term in CURRENCIES:
+        hits=[i.name for i in book.all_for(term)]
+    else:
+        hits=[s for s in book.items if term.casefold() in s.casefold()]
     return dict(status='NAMES_ONLY',names=sorted(hits,key=str.casefold)[:20],count=len(hits),submitted=False)
 
 
 def resolve(api,b,query):
+    book=BrokerBook(api,b)
+    alias=parse_alias(query.strip())
+    if alias:
+        word,symbol=alias
+        return [i for i in book.all_for(word) if not symbol or i.name==symbol]
+    return raw_matches(book.items,b,query)
+
+
+def raw_matches(items,b,query):
     text=query.strip()
     exact=text.startswith('=')
     if exact: text=text[1:]
     require(name_ok(text),'Missing instrument')
-    items=roster(api,b)
     if exact:
         return [items[text]] if text in items else []
     direct=[i for s,i in items.items() if s.casefold()==text.casefold()]
@@ -69,6 +145,7 @@ class MarketQuick(Quick):
         require(answer==f'{binding.mode} {binding.account.login}','請本人核對帳戶及啟用')
         require(not readonly or (binding.mode=='DEMO' and getattr(api,'classroom_only',False)),'Demo only')
         self.source=self.api=api
+        self.book=BrokerBook(api,binding)
         self.b,self.journal,self.classroom=binding,journal,readonly
         self.limit_template=(replace(limits,max_volume=min(.01,limits.max_volume)) if readonly else limits).check()
         self.closed=self.log_failed=False
@@ -91,11 +168,8 @@ class MarketQuick(Quick):
     def select(self,query,goal):
         self.check()
         self.unselect()
-        hits=resolve(self.source,self.b,query)
-        if len(hits)!=1:
-            return dict(status='AMBIGUOUS' if hits else 'NOT_FOUND',names=[i.name for i in hits[:20]],
-                        count=len(hits),submitted=False)
-        i=hits[0]
+        i,choices=self.book.refresh().decide(query)
+        if choices is not None: return choices
         self.research=goal=='RESEARCH'
         self.historical=goal.startswith('REPLAY_')
         if self.historical:

@@ -194,7 +194,9 @@ def portfolio_state(api,binding,limits,now):
     require(positions is not None and orders is not None,'Cannot verify open positions/pending orders')
     require(not orders,'Portfolio pending')
     from quick_trade import matches, ROOTS, FX
+    from instrument_names import family
     def key(symbol):
+        if family(symbol): return 'INDEX_OR_OIL:'+family(symbol)
         for asset in ROOTS:
             if matches(symbol,asset): return asset
         for pair in re.findall(r'(?=([A-Z]{6}))',symbol.upper()):

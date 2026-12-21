@@ -11,8 +11,9 @@ from execution_receipt import ExecutionReceipt, pending
 
 GOALS=('RESEARCH','PLAN','BUY','SELL','DRILL_BUY','DRILL_SELL','REPLAY_BUY','REPLAY_SELL','DIRECT_BUY','DIRECT_SELL')
 FIND=tool('room_find','Find broker symbol names. No prices or order.',dict(term=dict(type='string',maxLength=40),mode=dict(type='string',enum=['DEMO','LIVE'])),True)
+CHOOSE=tool('room_choose','Select a broker alias for this Demo session only. No order.',dict(asset=dict(type='string',maxLength=58)),False)
 SCAN=tool('room_scan','Open a single local meeting using anonymous data.',
-          dict(asset=dict(type='string',maxLength=41),goal=dict(type='string',enum=list(GOALS)),
+          dict(asset=dict(type='string',maxLength=58),goal=dict(type='string',enum=list(GOALS)),
                mode=dict(type='string',enum=['DEMO','LIVE'])),False)
 BRIEF=tool('room_brief','Read the same broker snapshot as the other analysts.',dict(meeting=MEETING),True)
 CAST=tool('room_vote','Vote on the exact contract locked to this meeting.',
@@ -34,6 +35,10 @@ def parse_local(text,mode):
         text=text[5:].strip()
     else:
         require(mode=='DEMO','Wrong account mode')
+    from instrument_names import parse_alias
+    named=re.fullmatch(r'(?:(?:請)?(?:幫我)?(買入|賣出|買|賣|沽出|沽)|((?i:BUY|SELL)) +) *([^。！!]+)[。！!]?',text)
+    if named and parse_alias(named[3]):
+        return (('BUY' if named[1] in ('買','買入') else 'SELL') if named[1] else named[2].upper()),named[3]
     found=re.fullmatch(r'(?:(?:請)?(?:幫我)?(買入|賣出|買|賣|沽出|沽)|((?i:BUY|SELL)) +) *(黃金|黄金|白銀|白银|比特幣|比特币|[=]?[A-Za-z0-9._+#/-]{1,40})[。！!]?',text)
     require(found,'只接受明確指示，例如「幫我買黃金」或「SELL EURUSD」。不接受問題、條件或額外參數。')
     word,en,symbol=found.groups()
@@ -101,7 +106,7 @@ class Room(Gateway):
 
     def tools(self,role):
         extra=[RECEIPT] if self.share_receipts else []
-        if role is None: return [SCAN,TALLY]+([FIND] if hasattr(self.quick,'select') else [])+extra
+        if role is None: return [SCAN,TALLY]+([CHOOSE] if self.chat else [])+([FIND] if hasattr(self.quick,'select') else [])+extra
         return [PREPARE]+extra if role=='trader' else ([BRIEF,CAST] if role in ROLES else [])
 
     def client_call(self,name,args,role):
@@ -165,6 +170,11 @@ class Room(Gateway):
         if name=='room_receipt':
             require(self.share_receipts and role in (None,'trader'),'Receipt disabled')
             return self.receipt.read(args['meeting']) if self.receipt else pending()
+        if name=='room_choose':
+            require(role is None and self.chat and not q.pending and not self.local_order
+                    and (not b.meeting or self.consumed or time.monotonic()>=b.until),'請先完成本輪。')
+            q.check()
+            return self.chat.choose(q,args['asset'])
         if name=='room_find':
             from market_room import lookup
             q.check()
@@ -185,6 +195,12 @@ class Room(Gateway):
                 q.check()
                 q.journal.check_clear()
                 req,exact=self.chat.claim(q,goal.split('_')[1],args['asset'])
+                if req is None:
+                    self.local_order=None
+                    self.ready_side=None
+                    self.consumed=True
+                    q.unselect()
+                    return exact
             self.receipt=None
             self.local_order=None
             self.ready_side=None
@@ -192,7 +208,16 @@ class Room(Gateway):
             self.goal=goal
             if hasattr(q,'select'):
                 try:
-                    choices=q.select('='+exact if req else args['asset'],goal)
+                    if req:
+                        from openbot_chat import parse_chat
+                        from quick_trade import contract
+                        asset=parse_chat(req.text)[1]
+                        original=contract(q.book.items[exact])
+                        choices=q.select(asset,goal)
+                        if choices is None:
+                            require(q.symbol==exact and q.signature==original,'合約已變更，請重新核對。')
+                    else:
+                        choices=q.select(args['asset'],goal)
                     if choices is not None:
                         self.consumed=True
                         return choices

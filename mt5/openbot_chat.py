@@ -102,23 +102,45 @@ class DemoChat:
         except Exception:
             raise TradeError(STOP) from None
 
-    def claim(self,q,side,asked):
-        from market_room import resolve
+    def _take_new(self,q):
         require(q.b.mode=='DEMO' and not q.classroom and q.limit_template.max_volume<=.01,STOP)
         req=self.latest()
         require(req.seq>self.floor and req.message not in self.used and req.created>=self.since
                 and 0<=time.time()-req.created<=60,'只接受啟用後一分鐘內嘅新指令。')
         self.floor=req.seq
         self.used.add(req.message)
+        return req
+
+    def choose(self,q,asked):
+        from instrument_names import parse_alias
+        req=self._take_new(q)
+        alias=parse_alias(asked)
+        require(alias and alias[1] and req.text.strip() in ('揀'+asked,'揀 '+asked),'只可由本人指定完整合約。')
+        book=q.book.refresh()
+        self.verify(req)
+        item,choices=book.decide(asked,remember=True)
+        if choices is not None:
+            return choices
+        return dict(status='SELECTED',symbol=item.name,submitted=False,
+                    message='今次連線已選 '+item.name+'。只選合約，沒有下單。')
+
+    def claim(self,q,side,asked):
+        from instrument_names import parse_alias
+        req=self._take_new(q)
         direction,asset=parse_chat(req.text)
         require(direction==side,'買賣方向不符。')
-        original=resolve(q.source,q.b,asset)
-        agent=resolve(q.source,q.b,asked)
-        require(original and agent,'No matching contract')
-        require(len(original)==len(agent)==1,'Ambiguous contract')
-        require(original[0].name==agent[0].name,
-                '代號唔一致或有多個選擇，請指定券商完整代號。')
-        return req,original[0].name
+        book=q.book.refresh()
+        original,choices=book.decide(asset)
+        if choices is not None:
+            return None,choices
+        agent,_=book.decide(asked)
+        require(agent and original.name==agent.name,'代號唔一致或有多個選擇，請指定券商完整代號。')
+        # Only a verified human phrase with the actual contract can set a preference.
+        alias=parse_alias(asset)
+        if alias and alias[1]:
+            self.verify(req)
+            book.decide(asset,remember=True)
+        return req,original.name
 
     def verify(self,req):
         require(self.latest()==req and req.seq==self.floor and req.message in self.used

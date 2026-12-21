@@ -15,6 +15,8 @@ def request(argv):
     if len(argv) in (2,3) and argv[0] in shortcuts:
         argv=['scan',argv[1],shortcuts[argv[0]],argv[2] if len(argv)==3 else 'DEMO']
     match argv:
+        case ['choose',asset]:
+            return 'cio','room_choose',dict(asset=asset)
         case ['find',term,mode]:
             return 'cio','room_find',dict(term=term,mode=mode.upper())
         case ['scan',asset,goal,mode]:

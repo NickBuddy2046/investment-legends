@@ -49,7 +49,7 @@ def eligible(i,asset):
     if not base or quote!=asset[3:] or ALIASES.get(base,base) not in (asset,asset[:3]):
         return False
     meta=' '.join(str(getattr(i,k,'')) for k in ('name','description','path','category')).upper()
-    if re.search(r'BITCOIN[\s._-]*CASH|BCH|ETF|ETN|FUTUR|OPTIONS?|PERPETUAL|INVERSE|EQUITIES|STOCKS?|TRUST|MINERS?|USDT|USDC',meta):
+    if re.search(r'BITCOIN[\s._-]*CASH|BCH|ETF|ETN|FUTUR|OPTIONS?|PERPETUAL|INVERSE|EQUITIES|STOCKS?|TRUST|MINERS?|USDT|USDC(?!AD|HF|NH)',meta):
         return False
     if getattr(i,'expiration_time',0) or getattr(i,'trade_calc_mode',-1) not in (0,2,3,4,5):
         return False

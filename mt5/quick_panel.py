@@ -53,7 +53,7 @@ class QuickPanel:
         f=ttk.Frame(w,padding=16)
         f.pack(fill='both',expand=True)
         if self.workspace:
-            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.5.2')
+            w.title('四大天王   |   MT5 交易工作台     ·     7.4 RC9.6')
             topbar=tk.Frame(f,bg='#102d40',padx=16,pady=12)
             topbar.pack(fill='x',pady=(0,9))
             tk.Label(topbar,text='四大天王   /   MT5',font=('Microsoft JhengHei UI',15,'bold'),bg='#102d40',fg='white').pack(side='left')
@@ -189,7 +189,7 @@ class QuickPanel:
             from market_brief import market_brief
             require(not self.gateway and 0<=self.combo.current()<len(self.options),'請掃描並選擇一個合約')
             self.checking()
-            text=market_brief(self.desk.api,self.binding,self.asset.get(),self.options[self.combo.current()],self.desk.get_limits())
+            text=market_brief(self.desk.api,self.binding,self.manual_query(),self.options[self.combo.current()],self.desk.get_limits())
             self.w.clipboard_clear()
             self.w.clipboard_append(text)
             self.status.set('已複製行情及研究問題。請自行貼到群組，未發送任何訊息。')
@@ -276,6 +276,20 @@ class QuickPanel:
                 self.status.set('已更換密鑰')
         except Exception as e: self.error(e)
 
+    def manual_query(self):
+        query=self.asset.get().strip()
+        if self.workspace:
+            from instrument_names import parse_alias
+            if parse_alias(query):
+                from market_room import resolve
+                from quick_trade import contract
+                require(self.combo.current()>=0,'請選擇完整合約')
+                selected=self.options[self.combo.current()]
+                require(any(i.name==selected.name and contract(i)==contract(selected)
+                            for i in resolve(self.desk.api,self.binding,query)),'合約規格有變')
+                return selected.name
+        return query
+
     def scan(self):
         if self.gateway: return
         self.reset()
@@ -289,14 +303,20 @@ class QuickPanel:
             self.binding=b
             if self.workspace and not self.asset.get().strip():
                 self.status.set('已連接 MT5。請選擇交易室模式，毋須預選商品。')
-                self.detail.set('在交易室向首席投資官提問。每輪只使用本次指定的標的。')
+                self.detail.set('在交易室向首席投資官提問。支援納指、道指、恒指、原油及外匯。多個合約先揀代號。')
                 return
-            items=discover(d.api,b,self.asset.get())
-            self.options=list(items.values())
+            from instrument_names import parse_alias, CURRENCIES
+            query=self.asset.get().strip()
+            if self.workspace and parse_alias(query):
+                from market_room import resolve
+                self.options=resolve(d.api,b,query)
+                require(self.options,'找不到符合的券商合約，請核對完整代號。')
+            else:
+                self.options=list(discover(d.api,b,query).values())
             names=[f'{i.name}  |  {i.currency_base}/{i.currency_profit}  |  合約 {i.trade_contract_size:g}  |  最小 {i.volume_min:g} 手  |  {i.description}' for i in self.options]
             names=[name+'  ·  BTC 規格核對' if matches_profile(b,i) else name for i,name in zip(self.options,names)]
             self.combo.configure(values=names)
-            if len(names)==1: self.combo.current(0)
+            if len(names)==1 and query not in CURRENCIES: self.combo.current(0)
             self.code='OK'
             who='教學 Demo' if self.classroom else f'{b.mode}  ·  {b.account.login}  ·  {b.account.server}'
             self.status.set(('' if self.workspace else who+'  ·  ')+f'找到 {len(names)} 個候選，請核對合約。')
@@ -314,7 +334,7 @@ class QuickPanel:
             require(0<=self.combo.current()<len(self.options),'請掃描並選擇一個合約')
             i=self.options[self.combo.current()]
             self.checking()
-            result=probe(self.desk,self.binding,i,self.asset.get())
+            result=probe(self.desk,self.binding,i,self.manual_query())
             self.status.set(i.name+'  ·  買賣雙向預檢通過，未送單。' if self.workspace else 'Demo  ·  '+i.name+'  ·  雙向 order_check 通過，未送單。')
             self.code='OK'
             self.detail.set(result)
@@ -401,7 +421,7 @@ class QuickPanel:
                 self.room_answer=answer if not readonly else None
                 self.asset.set('')
             else:
-                q=Quick(api,b,limits,self.desk.journal,self.asset.get(),i,answer,classroom=self.classroom or readonly)
+                q=Quick(api,b,limits,self.desk.journal,self.manual_query(),i,answer,classroom=self.classroom or readonly)
                 seats={r:credential(role=r) for r in TEAM} if strict else None
                 token=credential(role='cio') if strict else (credential() if self.plugin.get() else '')
                 g=Gateway(q,token,seats)
@@ -440,7 +460,7 @@ class QuickPanel:
                 self.detail.set('等待提問   ·   每輪重新掃描券商合約，毋須重新連線。')
                 if chat:
                     self.status.set('已連接首席投資官 · 直接喺 OpenBot 交易室講一句就得。')
-                    self.detail.set('「今日黃金行情如何？」只分析。\n「幫我買黃金」收齊四票、風控通過就自動落單。\n「幫我買一張 EURUSD」＝一筆，最多 0.01 手。不同品種共用風險上限。')
+                    self.detail.set('「今日納指行情如何？」只分析。多個合約請按提示選擇。\n「幫我買黃金」收齊四票、風控通過就自動落單。\n「幫我買一張 EURUSD」＝一筆，最多 0.01 手。不同品種共用風險上限。')
                 elif automatic:
                     self.status.set('自動確認 · 請在上方輸入明確買賣指示，再把委派貼給首席投資官。')
                     self.detail.set('只限本機授權的單次指示。四席反對仍可送單。\n聊天提問不會自動執行。只用可信任的私人頻道。')
